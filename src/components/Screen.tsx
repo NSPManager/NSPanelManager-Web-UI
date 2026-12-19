@@ -1,4 +1,4 @@
-import { pageRoutes } from "@/router";
+import { pageRoutes } from "@/routes";
 import { useRoutes } from "react-router-dom";
 
 function Screen({ path }: { path: string }) {
