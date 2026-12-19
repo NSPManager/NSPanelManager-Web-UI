@@ -14,8 +14,10 @@ import { useState, type ReactNode } from "react";
 import {
   BsFillQuestionOctagonFill,
   BsLightbulbFill,
+  BsSpeakerFill,
   BsToggleOn,
 } from "react-icons/bs";
+import { TbWindow } from "react-icons/tb";
 
 import { useNavigate } from "react-router-dom";
 
@@ -72,6 +74,13 @@ function RoomPage() {
     ),
     [NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_THERMOSTAT]: (
       <BsFillQuestionOctagonFill />
+    ),
+    //Placeholder icons until the media player and cover pages exist.
+    [NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_MEDIA_PLAYER]: (
+      <BsSpeakerFill size={22} />
+    ),
+    [NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_COVER]: (
+      <TbWindow size={22} />
     ),
     [NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_UNSPECIFIED]: (
       <BsFillQuestionOctagonFill />

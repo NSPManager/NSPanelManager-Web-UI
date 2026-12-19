@@ -110,6 +110,15 @@ export interface NSPanelConfig {
   button2LowerTemperature: number;
   /** At what temperature should relay2 turn off (heating) or on (cooling) when in thermostat mode. */
   button2UpperTemperature: number;
+  sounds: NSPanelConfig_Sound[];
+  /**
+   * POSIX TZ rule for the manager's timezone, ex. "CET-1CEST,M3.5.0,M10.5.0/3", for setenv("TZ", ...) and tzset().
+   * Empty if the manager could not work it out, in which case show the time from the manager's status/time topic.
+   */
+  tzPosix: string;
+  /** State topic of the entity whose page a button opens when buttonN_mode is OPEN_ENTITY_PAGE. Empty otherwise. */
+  button1EntityPageTopic: string;
+  button2EntityPageTopic: string;
 }
 
 export enum NSPanelConfig_NSPanelDefaultPage {
@@ -213,6 +222,8 @@ export enum NSPanelConfig_NSPanelButtonMode {
   NOTIFY_MANAGER = 2,
   THERMOSTAT_HEAT = 3,
   THERMOSTAT_COOL = 4,
+  /** OPEN_ENTITY_PAGE - Open the entity page for buttonN_entity_page_topic. The relay is left alone. */
+  OPEN_ENTITY_PAGE = 5,
   UNRECOGNIZED = -1,
 }
 
@@ -233,6 +244,9 @@ export function nSPanelConfig_NSPanelButtonModeFromJSON(object: any): NSPanelCon
     case 4:
     case "THERMOSTAT_COOL":
       return NSPanelConfig_NSPanelButtonMode.THERMOSTAT_COOL;
+    case 5:
+    case "OPEN_ENTITY_PAGE":
+      return NSPanelConfig_NSPanelButtonMode.OPEN_ENTITY_PAGE;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -252,7 +266,55 @@ export function nSPanelConfig_NSPanelButtonModeToJSON(object: NSPanelConfig_NSPa
       return "THERMOSTAT_HEAT";
     case NSPanelConfig_NSPanelButtonMode.THERMOSTAT_COOL:
       return "THERMOSTAT_COOL";
+    case NSPanelConfig_NSPanelButtonMode.OPEN_ENTITY_PAGE:
+      return "OPEN_ENTITY_PAGE";
     case NSPanelConfig_NSPanelButtonMode.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/**
+ * Sounds played by the panel buzzer, one entry per event. An event without an entry, or with an empty rtttl, is silent.
+ * Panels ignore events they do not know about.
+ */
+export enum NSPanelConfig_NSPanelSoundEvent {
+  /** TOUCH - The screen was touched */
+  TOUCH = 0,
+  /** SCENE_ACTIVATED - A scene was triggered from the panel. Played instead of the TOUCH sound for that touch. */
+  SCENE_ACTIVATED = 1,
+  /** SCENE_SAVED - A scene was saved from the panel */
+  SCENE_SAVED = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function nSPanelConfig_NSPanelSoundEventFromJSON(object: any): NSPanelConfig_NSPanelSoundEvent {
+  switch (object) {
+    case 0:
+    case "TOUCH":
+      return NSPanelConfig_NSPanelSoundEvent.TOUCH;
+    case 1:
+    case "SCENE_ACTIVATED":
+      return NSPanelConfig_NSPanelSoundEvent.SCENE_ACTIVATED;
+    case 2:
+    case "SCENE_SAVED":
+      return NSPanelConfig_NSPanelSoundEvent.SCENE_SAVED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return NSPanelConfig_NSPanelSoundEvent.UNRECOGNIZED;
+  }
+}
+
+export function nSPanelConfig_NSPanelSoundEventToJSON(object: NSPanelConfig_NSPanelSoundEvent): string {
+  switch (object) {
+    case NSPanelConfig_NSPanelSoundEvent.TOUCH:
+      return "TOUCH";
+    case NSPanelConfig_NSPanelSoundEvent.SCENE_ACTIVATED:
+      return "SCENE_ACTIVATED";
+    case NSPanelConfig_NSPanelSoundEvent.SCENE_SAVED:
+      return "SCENE_SAVED";
+    case NSPanelConfig_NSPanelSoundEvent.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -262,6 +324,12 @@ export interface NSPanelConfig_RoomInfo {
   roomId: number;
   entityPageIds: number[];
   scenePageIds: number[];
+}
+
+export interface NSPanelConfig_Sound {
+  event: NSPanelConfig_NSPanelSoundEvent;
+  /** Melody in RTTTL format, ex. "touch:d=32,o=6,b=190:g6,16p,32c7" */
+  rtttl: string;
 }
 
 export interface NSPanelWarning {
@@ -293,6 +361,7 @@ export enum NSPanelStatusReport_state {
   UPDATING_TFT = 2,
   UPDATING_FIRMWARE = 3,
   UPDATING_LITTLEFS = 4,
+  REBOOTING = 5,
   UNRECOGNIZED = -1,
 }
 
@@ -313,6 +382,9 @@ export function nSPanelStatusReport_stateFromJSON(object: any): NSPanelStatusRep
     case 4:
     case "UPDATING_LITTLEFS":
       return NSPanelStatusReport_state.UPDATING_LITTLEFS;
+    case 5:
+    case "REBOOTING":
+      return NSPanelStatusReport_state.REBOOTING;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -332,6 +404,8 @@ export function nSPanelStatusReport_stateToJSON(object: NSPanelStatusReport_stat
       return "UPDATING_FIRMWARE";
     case NSPanelStatusReport_state.UPDATING_LITTLEFS:
       return "UPDATING_LITTLEFS";
+    case NSPanelStatusReport_state.REBOOTING:
+      return "REBOOTING";
     case NSPanelStatusReport_state.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -370,6 +444,8 @@ export enum NSPanelRoomEntitiesPage_EntitySlot_EntityType {
   ENTITY_TYPE_BUTTON = 3,
   ENTITY_TYPE_THERMOSTAT = 4,
   ENTITY_TYPE_SCENE = 5,
+  ENTITY_TYPE_MEDIA_PLAYER = 6,
+  ENTITY_TYPE_COVER = 7,
   UNRECOGNIZED = -1,
 }
 
@@ -395,6 +471,12 @@ export function nSPanelRoomEntitiesPage_EntitySlot_EntityTypeFromJSON(
     case 5:
     case "ENTITY_TYPE_SCENE":
       return NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_SCENE;
+    case 6:
+    case "ENTITY_TYPE_MEDIA_PLAYER":
+      return NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_MEDIA_PLAYER;
+    case 7:
+    case "ENTITY_TYPE_COVER":
+      return NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_COVER;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -418,6 +500,10 @@ export function nSPanelRoomEntitiesPage_EntitySlot_EntityTypeToJSON(
       return "ENTITY_TYPE_THERMOSTAT";
     case NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_SCENE:
       return "ENTITY_TYPE_SCENE";
+    case NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_MEDIA_PLAYER:
+      return "ENTITY_TYPE_MEDIA_PLAYER";
+    case NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_COVER:
+      return "ENTITY_TYPE_COVER";
     case NSPanelRoomEntitiesPage_EntitySlot_EntityType.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -473,6 +559,8 @@ export interface NSPanelMQTTManagerCommand {
   buttonPressed?: NSPanelMQTTManagerCommand_ButtonPressed | undefined;
   thermostatTemperatureCommand?: NSPanelMQTTManagerCommand_ThermostatTemperatureCommand | undefined;
   thermostatCommand?: NSPanelMQTTManagerCommand_ThermostatCommand | undefined;
+  mediaPlayerCommand?: NSPanelMQTTManagerCommand_MediaPlayerCommand | undefined;
+  coverCommand?: NSPanelMQTTManagerCommand_CoverCommand | undefined;
   nspanelId: number;
 }
 
@@ -577,6 +665,155 @@ export interface NSPanelMQTTManagerCommand_ThermostatCommand {
   newValue: string;
 }
 
+export interface NSPanelMQTTManagerCommand_MediaPlayerCommand {
+  mediaPlayerId: number;
+  playbackAction: NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction;
+  hasVolume: boolean;
+  /** Volume in 0-100% */
+  volume: number;
+  hasSourceVolume: boolean;
+  /** Volume in 0-100% */
+  sourceVolume: number;
+  hasMuted: boolean;
+  muted: boolean;
+  /** Name of a source to select, as sent in the state's source lists. Empty means no change. */
+  selectPlayerSource: string;
+  selectSourcePlayerSource: string;
+}
+
+export enum NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction {
+  NONE = 0,
+  PLAY = 1,
+  PAUSE = 2,
+  NEXT_TRACK = 3,
+  PREVIOUS_TRACK = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function nSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackActionFromJSON(
+  object: any,
+): NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction {
+  switch (object) {
+    case 0:
+    case "NONE":
+      return NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.NONE;
+    case 1:
+    case "PLAY":
+      return NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.PLAY;
+    case 2:
+    case "PAUSE":
+      return NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.PAUSE;
+    case 3:
+    case "NEXT_TRACK":
+      return NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.NEXT_TRACK;
+    case 4:
+    case "PREVIOUS_TRACK":
+      return NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.PREVIOUS_TRACK;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.UNRECOGNIZED;
+  }
+}
+
+export function nSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackActionToJSON(
+  object: NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction,
+): string {
+  switch (object) {
+    case NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.NONE:
+      return "NONE";
+    case NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.PLAY:
+      return "PLAY";
+    case NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.PAUSE:
+      return "PAUSE";
+    case NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.NEXT_TRACK:
+      return "NEXT_TRACK";
+    case NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.PREVIOUS_TRACK:
+      return "PREVIOUS_TRACK";
+    case NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export interface NSPanelMQTTManagerCommand_CoverCommand {
+  coverId: number;
+  action: NSPanelMQTTManagerCommand_CoverCommand_Action;
+  hasPosition: boolean;
+  /** 0 = closed, 100 = open */
+  position: number;
+  hasTiltPosition: boolean;
+  /** 0-100 */
+  tiltPosition: number;
+}
+
+export enum NSPanelMQTTManagerCommand_CoverCommand_Action {
+  NONE = 0,
+  OPEN = 1,
+  CLOSE = 2,
+  STOP = 3,
+  OPEN_TILT = 4,
+  CLOSE_TILT = 5,
+  STOP_TILT = 6,
+  UNRECOGNIZED = -1,
+}
+
+export function nSPanelMQTTManagerCommand_CoverCommand_ActionFromJSON(
+  object: any,
+): NSPanelMQTTManagerCommand_CoverCommand_Action {
+  switch (object) {
+    case 0:
+    case "NONE":
+      return NSPanelMQTTManagerCommand_CoverCommand_Action.NONE;
+    case 1:
+    case "OPEN":
+      return NSPanelMQTTManagerCommand_CoverCommand_Action.OPEN;
+    case 2:
+    case "CLOSE":
+      return NSPanelMQTTManagerCommand_CoverCommand_Action.CLOSE;
+    case 3:
+    case "STOP":
+      return NSPanelMQTTManagerCommand_CoverCommand_Action.STOP;
+    case 4:
+    case "OPEN_TILT":
+      return NSPanelMQTTManagerCommand_CoverCommand_Action.OPEN_TILT;
+    case 5:
+    case "CLOSE_TILT":
+      return NSPanelMQTTManagerCommand_CoverCommand_Action.CLOSE_TILT;
+    case 6:
+    case "STOP_TILT":
+      return NSPanelMQTTManagerCommand_CoverCommand_Action.STOP_TILT;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return NSPanelMQTTManagerCommand_CoverCommand_Action.UNRECOGNIZED;
+  }
+}
+
+export function nSPanelMQTTManagerCommand_CoverCommand_ActionToJSON(
+  object: NSPanelMQTTManagerCommand_CoverCommand_Action,
+): string {
+  switch (object) {
+    case NSPanelMQTTManagerCommand_CoverCommand_Action.NONE:
+      return "NONE";
+    case NSPanelMQTTManagerCommand_CoverCommand_Action.OPEN:
+      return "OPEN";
+    case NSPanelMQTTManagerCommand_CoverCommand_Action.CLOSE:
+      return "CLOSE";
+    case NSPanelMQTTManagerCommand_CoverCommand_Action.STOP:
+      return "STOP";
+    case NSPanelMQTTManagerCommand_CoverCommand_Action.OPEN_TILT:
+      return "OPEN_TILT";
+    case NSPanelMQTTManagerCommand_CoverCommand_Action.CLOSE_TILT:
+      return "CLOSE_TILT";
+    case NSPanelMQTTManagerCommand_CoverCommand_Action.STOP_TILT:
+      return "STOP_TILT";
+    case NSPanelMQTTManagerCommand_CoverCommand_Action.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 function createBaseNSPanelConfig(): NSPanelConfig {
   return {
     name: "",
@@ -615,6 +852,10 @@ function createBaseNSPanelConfig(): NSPanelConfig {
     button1UpperTemperature: 0,
     button2LowerTemperature: 0,
     button2UpperTemperature: 0,
+    sounds: [],
+    tzPosix: "",
+    button1EntityPageTopic: "",
+    button2EntityPageTopic: "",
   };
 }
 
@@ -733,6 +974,18 @@ export const NSPanelConfig: MessageFns<NSPanelConfig> = {
     }
     if (message.button2UpperTemperature !== 0) {
       writer.uint32(352).int32(message.button2UpperTemperature);
+    }
+    for (const v of message.sounds) {
+      NSPanelConfig_Sound.encode(v!, writer.uint32(362).fork()).join();
+    }
+    if (message.tzPosix !== "") {
+      writer.uint32(370).string(message.tzPosix);
+    }
+    if (message.button1EntityPageTopic !== "") {
+      writer.uint32(378).string(message.button1EntityPageTopic);
+    }
+    if (message.button2EntityPageTopic !== "") {
+      writer.uint32(386).string(message.button2EntityPageTopic);
     }
     return writer;
   },
@@ -1062,6 +1315,38 @@ export const NSPanelConfig: MessageFns<NSPanelConfig> = {
           message.button2UpperTemperature = reader.int32();
           continue;
         }
+        case 45: {
+          if (tag !== 362) {
+            break;
+          }
+
+          message.sounds.push(NSPanelConfig_Sound.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 46: {
+          if (tag !== 370) {
+            break;
+          }
+
+          message.tzPosix = reader.string();
+          continue;
+        }
+        case 47: {
+          if (tag !== 378) {
+            break;
+          }
+
+          message.button1EntityPageTopic = reader.string();
+          continue;
+        }
+        case 48: {
+          if (tag !== 386) {
+            break;
+          }
+
+          message.button2EntityPageTopic = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -1249,6 +1534,24 @@ export const NSPanelConfig: MessageFns<NSPanelConfig> = {
         : isSet(object.button2_upper_temperature)
         ? globalThis.Number(object.button2_upper_temperature)
         : 0,
+      sounds: globalThis.Array.isArray(object?.sounds)
+        ? object.sounds.map((e: any) => NSPanelConfig_Sound.fromJSON(e))
+        : [],
+      tzPosix: isSet(object.tzPosix)
+        ? globalThis.String(object.tzPosix)
+        : isSet(object.tz_posix)
+        ? globalThis.String(object.tz_posix)
+        : "",
+      button1EntityPageTopic: isSet(object.button1EntityPageTopic)
+        ? globalThis.String(object.button1EntityPageTopic)
+        : isSet(object.button1_entity_page_topic)
+        ? globalThis.String(object.button1_entity_page_topic)
+        : "",
+      button2EntityPageTopic: isSet(object.button2EntityPageTopic)
+        ? globalThis.String(object.button2EntityPageTopic)
+        : isSet(object.button2_entity_page_topic)
+        ? globalThis.String(object.button2_entity_page_topic)
+        : "",
     };
   },
 
@@ -1362,6 +1665,18 @@ export const NSPanelConfig: MessageFns<NSPanelConfig> = {
     if (message.button2UpperTemperature !== 0) {
       obj.button2UpperTemperature = Math.round(message.button2UpperTemperature);
     }
+    if (message.sounds?.length) {
+      obj.sounds = message.sounds.map((e) => NSPanelConfig_Sound.toJSON(e));
+    }
+    if (message.tzPosix !== "") {
+      obj.tzPosix = message.tzPosix;
+    }
+    if (message.button1EntityPageTopic !== "") {
+      obj.button1EntityPageTopic = message.button1EntityPageTopic;
+    }
+    if (message.button2EntityPageTopic !== "") {
+      obj.button2EntityPageTopic = message.button2EntityPageTopic;
+    }
     return obj;
   },
 
@@ -1406,6 +1721,10 @@ export const NSPanelConfig: MessageFns<NSPanelConfig> = {
     message.button1UpperTemperature = object.button1UpperTemperature ?? 0;
     message.button2LowerTemperature = object.button2LowerTemperature ?? 0;
     message.button2UpperTemperature = object.button2UpperTemperature ?? 0;
+    message.sounds = object.sounds?.map((e) => NSPanelConfig_Sound.fromPartial(e)) || [];
+    message.tzPosix = object.tzPosix ?? "";
+    message.button1EntityPageTopic = object.button1EntityPageTopic ?? "";
+    message.button2EntityPageTopic = object.button2EntityPageTopic ?? "";
     return message;
   },
 };
@@ -1534,6 +1853,82 @@ export const NSPanelConfig_RoomInfo: MessageFns<NSPanelConfig_RoomInfo> = {
     message.roomId = object.roomId ?? 0;
     message.entityPageIds = object.entityPageIds?.map((e) => e) || [];
     message.scenePageIds = object.scenePageIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseNSPanelConfig_Sound(): NSPanelConfig_Sound {
+  return { event: 0, rtttl: "" };
+}
+
+export const NSPanelConfig_Sound: MessageFns<NSPanelConfig_Sound> = {
+  encode(message: NSPanelConfig_Sound, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.event !== 0) {
+      writer.uint32(8).int32(message.event);
+    }
+    if (message.rtttl !== "") {
+      writer.uint32(18).string(message.rtttl);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NSPanelConfig_Sound {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseNSPanelConfig_Sound();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.event = reader.int32() as any;
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.rtttl = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): NSPanelConfig_Sound {
+    return {
+      event: isSet(object.event) ? nSPanelConfig_NSPanelSoundEventFromJSON(object.event) : 0,
+      rtttl: isSet(object.rtttl) ? globalThis.String(object.rtttl) : "",
+    };
+  },
+
+  toJSON(message: NSPanelConfig_Sound): unknown {
+    const obj: any = {};
+    if (message.event !== 0) {
+      obj.event = nSPanelConfig_NSPanelSoundEventToJSON(message.event);
+    }
+    if (message.rtttl !== "") {
+      obj.rtttl = message.rtttl;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<NSPanelConfig_Sound>, I>>(base?: I): NSPanelConfig_Sound {
+    return NSPanelConfig_Sound.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<NSPanelConfig_Sound>, I>>(object: I): NSPanelConfig_Sound {
+    const message = createBaseNSPanelConfig_Sound();
+    message.event = object.event ?? 0;
+    message.rtttl = object.rtttl ?? "";
     return message;
   },
 };
@@ -2981,6 +3376,8 @@ function createBaseNSPanelMQTTManagerCommand(): NSPanelMQTTManagerCommand {
     buttonPressed: undefined,
     thermostatTemperatureCommand: undefined,
     thermostatCommand: undefined,
+    mediaPlayerCommand: undefined,
+    coverCommand: undefined,
     nspanelId: 0,
   };
 }
@@ -3016,6 +3413,12 @@ export const NSPanelMQTTManagerCommand: MessageFns<NSPanelMQTTManagerCommand> = 
     }
     if (message.thermostatCommand !== undefined) {
       NSPanelMQTTManagerCommand_ThermostatCommand.encode(message.thermostatCommand, writer.uint32(66).fork()).join();
+    }
+    if (message.mediaPlayerCommand !== undefined) {
+      NSPanelMQTTManagerCommand_MediaPlayerCommand.encode(message.mediaPlayerCommand, writer.uint32(74).fork()).join();
+    }
+    if (message.coverCommand !== undefined) {
+      NSPanelMQTTManagerCommand_CoverCommand.encode(message.coverCommand, writer.uint32(82).fork()).join();
     }
     if (message.nspanelId !== 0) {
       writer.uint32(800).int32(message.nspanelId);
@@ -3100,6 +3503,22 @@ export const NSPanelMQTTManagerCommand: MessageFns<NSPanelMQTTManagerCommand> = 
           message.thermostatCommand = NSPanelMQTTManagerCommand_ThermostatCommand.decode(reader, reader.uint32());
           continue;
         }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.mediaPlayerCommand = NSPanelMQTTManagerCommand_MediaPlayerCommand.decode(reader, reader.uint32());
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.coverCommand = NSPanelMQTTManagerCommand_CoverCommand.decode(reader, reader.uint32());
+          continue;
+        }
         case 100: {
           if (tag !== 800) {
             break;
@@ -3159,6 +3578,16 @@ export const NSPanelMQTTManagerCommand: MessageFns<NSPanelMQTTManagerCommand> = 
         : isSet(object.thermostat_command)
         ? NSPanelMQTTManagerCommand_ThermostatCommand.fromJSON(object.thermostat_command)
         : undefined,
+      mediaPlayerCommand: isSet(object.mediaPlayerCommand)
+        ? NSPanelMQTTManagerCommand_MediaPlayerCommand.fromJSON(object.mediaPlayerCommand)
+        : isSet(object.media_player_command)
+        ? NSPanelMQTTManagerCommand_MediaPlayerCommand.fromJSON(object.media_player_command)
+        : undefined,
+      coverCommand: isSet(object.coverCommand)
+        ? NSPanelMQTTManagerCommand_CoverCommand.fromJSON(object.coverCommand)
+        : isSet(object.cover_command)
+        ? NSPanelMQTTManagerCommand_CoverCommand.fromJSON(object.cover_command)
+        : undefined,
       nspanelId: isSet(object.nspanelId)
         ? globalThis.Number(object.nspanelId)
         : isSet(object.nspanel_id)
@@ -3197,6 +3626,12 @@ export const NSPanelMQTTManagerCommand: MessageFns<NSPanelMQTTManagerCommand> = 
     if (message.thermostatCommand !== undefined) {
       obj.thermostatCommand = NSPanelMQTTManagerCommand_ThermostatCommand.toJSON(message.thermostatCommand);
     }
+    if (message.mediaPlayerCommand !== undefined) {
+      obj.mediaPlayerCommand = NSPanelMQTTManagerCommand_MediaPlayerCommand.toJSON(message.mediaPlayerCommand);
+    }
+    if (message.coverCommand !== undefined) {
+      obj.coverCommand = NSPanelMQTTManagerCommand_CoverCommand.toJSON(message.coverCommand);
+    }
     if (message.nspanelId !== 0) {
       obj.nspanelId = Math.round(message.nspanelId);
     }
@@ -3233,6 +3668,12 @@ export const NSPanelMQTTManagerCommand: MessageFns<NSPanelMQTTManagerCommand> = 
         : undefined;
     message.thermostatCommand = (object.thermostatCommand !== undefined && object.thermostatCommand !== null)
       ? NSPanelMQTTManagerCommand_ThermostatCommand.fromPartial(object.thermostatCommand)
+      : undefined;
+    message.mediaPlayerCommand = (object.mediaPlayerCommand !== undefined && object.mediaPlayerCommand !== null)
+      ? NSPanelMQTTManagerCommand_MediaPlayerCommand.fromPartial(object.mediaPlayerCommand)
+      : undefined;
+    message.coverCommand = (object.coverCommand !== undefined && object.coverCommand !== null)
+      ? NSPanelMQTTManagerCommand_CoverCommand.fromPartial(object.coverCommand)
       : undefined;
     message.nspanelId = object.nspanelId ?? 0;
     return message;
@@ -4204,6 +4645,420 @@ export const NSPanelMQTTManagerCommand_ThermostatCommand: MessageFns<NSPanelMQTT
     message.thermostatId = object.thermostatId ?? 0;
     message.option = object.option ?? "";
     message.newValue = object.newValue ?? "";
+    return message;
+  },
+};
+
+function createBaseNSPanelMQTTManagerCommand_MediaPlayerCommand(): NSPanelMQTTManagerCommand_MediaPlayerCommand {
+  return {
+    mediaPlayerId: 0,
+    playbackAction: 0,
+    hasVolume: false,
+    volume: 0,
+    hasSourceVolume: false,
+    sourceVolume: 0,
+    hasMuted: false,
+    muted: false,
+    selectPlayerSource: "",
+    selectSourcePlayerSource: "",
+  };
+}
+
+export const NSPanelMQTTManagerCommand_MediaPlayerCommand: MessageFns<NSPanelMQTTManagerCommand_MediaPlayerCommand> = {
+  encode(
+    message: NSPanelMQTTManagerCommand_MediaPlayerCommand,
+    writer: BinaryWriter = new BinaryWriter(),
+  ): BinaryWriter {
+    if (message.mediaPlayerId !== 0) {
+      writer.uint32(8).int32(message.mediaPlayerId);
+    }
+    if (message.playbackAction !== 0) {
+      writer.uint32(16).int32(message.playbackAction);
+    }
+    if (message.hasVolume !== false) {
+      writer.uint32(24).bool(message.hasVolume);
+    }
+    if (message.volume !== 0) {
+      writer.uint32(32).int32(message.volume);
+    }
+    if (message.hasSourceVolume !== false) {
+      writer.uint32(40).bool(message.hasSourceVolume);
+    }
+    if (message.sourceVolume !== 0) {
+      writer.uint32(48).int32(message.sourceVolume);
+    }
+    if (message.hasMuted !== false) {
+      writer.uint32(56).bool(message.hasMuted);
+    }
+    if (message.muted !== false) {
+      writer.uint32(64).bool(message.muted);
+    }
+    if (message.selectPlayerSource !== "") {
+      writer.uint32(74).string(message.selectPlayerSource);
+    }
+    if (message.selectSourcePlayerSource !== "") {
+      writer.uint32(82).string(message.selectSourcePlayerSource);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NSPanelMQTTManagerCommand_MediaPlayerCommand {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseNSPanelMQTTManagerCommand_MediaPlayerCommand();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.mediaPlayerId = reader.int32();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.playbackAction = reader.int32() as any;
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.hasVolume = reader.bool();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.volume = reader.int32();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.hasSourceVolume = reader.bool();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.sourceVolume = reader.int32();
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.hasMuted = reader.bool();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.muted = reader.bool();
+          continue;
+        }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.selectPlayerSource = reader.string();
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.selectSourcePlayerSource = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): NSPanelMQTTManagerCommand_MediaPlayerCommand {
+    return {
+      mediaPlayerId: isSet(object.mediaPlayerId)
+        ? globalThis.Number(object.mediaPlayerId)
+        : isSet(object.media_player_id)
+        ? globalThis.Number(object.media_player_id)
+        : 0,
+      playbackAction: isSet(object.playbackAction)
+        ? nSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackActionFromJSON(object.playbackAction)
+        : isSet(object.playback_action)
+        ? nSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackActionFromJSON(object.playback_action)
+        : 0,
+      hasVolume: isSet(object.hasVolume)
+        ? globalThis.Boolean(object.hasVolume)
+        : isSet(object.has_volume)
+        ? globalThis.Boolean(object.has_volume)
+        : false,
+      volume: isSet(object.volume) ? globalThis.Number(object.volume) : 0,
+      hasSourceVolume: isSet(object.hasSourceVolume)
+        ? globalThis.Boolean(object.hasSourceVolume)
+        : isSet(object.has_source_volume)
+        ? globalThis.Boolean(object.has_source_volume)
+        : false,
+      sourceVolume: isSet(object.sourceVolume)
+        ? globalThis.Number(object.sourceVolume)
+        : isSet(object.source_volume)
+        ? globalThis.Number(object.source_volume)
+        : 0,
+      hasMuted: isSet(object.hasMuted)
+        ? globalThis.Boolean(object.hasMuted)
+        : isSet(object.has_muted)
+        ? globalThis.Boolean(object.has_muted)
+        : false,
+      muted: isSet(object.muted) ? globalThis.Boolean(object.muted) : false,
+      selectPlayerSource: isSet(object.selectPlayerSource)
+        ? globalThis.String(object.selectPlayerSource)
+        : isSet(object.select_player_source)
+        ? globalThis.String(object.select_player_source)
+        : "",
+      selectSourcePlayerSource: isSet(object.selectSourcePlayerSource)
+        ? globalThis.String(object.selectSourcePlayerSource)
+        : isSet(object.select_source_player_source)
+        ? globalThis.String(object.select_source_player_source)
+        : "",
+    };
+  },
+
+  toJSON(message: NSPanelMQTTManagerCommand_MediaPlayerCommand): unknown {
+    const obj: any = {};
+    if (message.mediaPlayerId !== 0) {
+      obj.mediaPlayerId = Math.round(message.mediaPlayerId);
+    }
+    if (message.playbackAction !== 0) {
+      obj.playbackAction = nSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackActionToJSON(message.playbackAction);
+    }
+    if (message.hasVolume !== false) {
+      obj.hasVolume = message.hasVolume;
+    }
+    if (message.volume !== 0) {
+      obj.volume = Math.round(message.volume);
+    }
+    if (message.hasSourceVolume !== false) {
+      obj.hasSourceVolume = message.hasSourceVolume;
+    }
+    if (message.sourceVolume !== 0) {
+      obj.sourceVolume = Math.round(message.sourceVolume);
+    }
+    if (message.hasMuted !== false) {
+      obj.hasMuted = message.hasMuted;
+    }
+    if (message.muted !== false) {
+      obj.muted = message.muted;
+    }
+    if (message.selectPlayerSource !== "") {
+      obj.selectPlayerSource = message.selectPlayerSource;
+    }
+    if (message.selectSourcePlayerSource !== "") {
+      obj.selectSourcePlayerSource = message.selectSourcePlayerSource;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<NSPanelMQTTManagerCommand_MediaPlayerCommand>, I>>(
+    base?: I,
+  ): NSPanelMQTTManagerCommand_MediaPlayerCommand {
+    return NSPanelMQTTManagerCommand_MediaPlayerCommand.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<NSPanelMQTTManagerCommand_MediaPlayerCommand>, I>>(
+    object: I,
+  ): NSPanelMQTTManagerCommand_MediaPlayerCommand {
+    const message = createBaseNSPanelMQTTManagerCommand_MediaPlayerCommand();
+    message.mediaPlayerId = object.mediaPlayerId ?? 0;
+    message.playbackAction = object.playbackAction ?? 0;
+    message.hasVolume = object.hasVolume ?? false;
+    message.volume = object.volume ?? 0;
+    message.hasSourceVolume = object.hasSourceVolume ?? false;
+    message.sourceVolume = object.sourceVolume ?? 0;
+    message.hasMuted = object.hasMuted ?? false;
+    message.muted = object.muted ?? false;
+    message.selectPlayerSource = object.selectPlayerSource ?? "";
+    message.selectSourcePlayerSource = object.selectSourcePlayerSource ?? "";
+    return message;
+  },
+};
+
+function createBaseNSPanelMQTTManagerCommand_CoverCommand(): NSPanelMQTTManagerCommand_CoverCommand {
+  return { coverId: 0, action: 0, hasPosition: false, position: 0, hasTiltPosition: false, tiltPosition: 0 };
+}
+
+export const NSPanelMQTTManagerCommand_CoverCommand: MessageFns<NSPanelMQTTManagerCommand_CoverCommand> = {
+  encode(message: NSPanelMQTTManagerCommand_CoverCommand, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.coverId !== 0) {
+      writer.uint32(8).int32(message.coverId);
+    }
+    if (message.action !== 0) {
+      writer.uint32(16).int32(message.action);
+    }
+    if (message.hasPosition !== false) {
+      writer.uint32(24).bool(message.hasPosition);
+    }
+    if (message.position !== 0) {
+      writer.uint32(32).int32(message.position);
+    }
+    if (message.hasTiltPosition !== false) {
+      writer.uint32(40).bool(message.hasTiltPosition);
+    }
+    if (message.tiltPosition !== 0) {
+      writer.uint32(48).int32(message.tiltPosition);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NSPanelMQTTManagerCommand_CoverCommand {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseNSPanelMQTTManagerCommand_CoverCommand();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.coverId = reader.int32();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.action = reader.int32() as any;
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.hasPosition = reader.bool();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.position = reader.int32();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.hasTiltPosition = reader.bool();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.tiltPosition = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): NSPanelMQTTManagerCommand_CoverCommand {
+    return {
+      coverId: isSet(object.coverId)
+        ? globalThis.Number(object.coverId)
+        : isSet(object.cover_id)
+        ? globalThis.Number(object.cover_id)
+        : 0,
+      action: isSet(object.action) ? nSPanelMQTTManagerCommand_CoverCommand_ActionFromJSON(object.action) : 0,
+      hasPosition: isSet(object.hasPosition)
+        ? globalThis.Boolean(object.hasPosition)
+        : isSet(object.has_position)
+        ? globalThis.Boolean(object.has_position)
+        : false,
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+      hasTiltPosition: isSet(object.hasTiltPosition)
+        ? globalThis.Boolean(object.hasTiltPosition)
+        : isSet(object.has_tilt_position)
+        ? globalThis.Boolean(object.has_tilt_position)
+        : false,
+      tiltPosition: isSet(object.tiltPosition)
+        ? globalThis.Number(object.tiltPosition)
+        : isSet(object.tilt_position)
+        ? globalThis.Number(object.tilt_position)
+        : 0,
+    };
+  },
+
+  toJSON(message: NSPanelMQTTManagerCommand_CoverCommand): unknown {
+    const obj: any = {};
+    if (message.coverId !== 0) {
+      obj.coverId = Math.round(message.coverId);
+    }
+    if (message.action !== 0) {
+      obj.action = nSPanelMQTTManagerCommand_CoverCommand_ActionToJSON(message.action);
+    }
+    if (message.hasPosition !== false) {
+      obj.hasPosition = message.hasPosition;
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    if (message.hasTiltPosition !== false) {
+      obj.hasTiltPosition = message.hasTiltPosition;
+    }
+    if (message.tiltPosition !== 0) {
+      obj.tiltPosition = Math.round(message.tiltPosition);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<NSPanelMQTTManagerCommand_CoverCommand>, I>>(
+    base?: I,
+  ): NSPanelMQTTManagerCommand_CoverCommand {
+    return NSPanelMQTTManagerCommand_CoverCommand.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<NSPanelMQTTManagerCommand_CoverCommand>, I>>(
+    object: I,
+  ): NSPanelMQTTManagerCommand_CoverCommand {
+    const message = createBaseNSPanelMQTTManagerCommand_CoverCommand();
+    message.coverId = object.coverId ?? 0;
+    message.action = object.action ?? 0;
+    message.hasPosition = object.hasPosition ?? false;
+    message.position = object.position ?? 0;
+    message.hasTiltPosition = object.hasTiltPosition ?? false;
+    message.tiltPosition = object.tiltPosition ?? 0;
     return message;
   },
 };

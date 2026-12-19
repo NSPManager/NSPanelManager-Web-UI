@@ -12,6 +12,8 @@ export const protobufPackage = "";
 export interface NSPanelEntityState {
   light?: NSPanelEntityState_Light | undefined;
   thermostat?: NSPanelEntityState_Thermostat | undefined;
+  mediaPlayer?: NSPanelEntityState_MediaPlayer | undefined;
+  cover?: NSPanelEntityState_Cover | undefined;
 }
 
 export interface NSPanelEntityState_Light {
@@ -82,8 +84,235 @@ export interface NSPanelEntityState_Thermostat_ThermostatOption_ThermostatOption
   icon: string;
 }
 
+export interface NSPanelEntityState_MediaPlayer {
+  mediaPlayerId: number;
+  name: string;
+  state: NSPanelEntityState_MediaPlayer_PlaybackState;
+  mediaTitle: string;
+  mediaArtist: string;
+  /** Volume in 0-100% */
+  volume: number;
+  isMuted: boolean;
+  /**
+   * Some setups (for example multi-room audio matrices) have a separate volume
+   * for the source feeding this player. Only valid if has_source_volume is set.
+   */
+  hasSourceVolume: boolean;
+  /** Volume in 0-100% */
+  sourceVolume: number;
+  canPlay: boolean;
+  canPause: boolean;
+  canNextTrack: boolean;
+  canPreviousTrack: boolean;
+  canSetVolume: boolean;
+  canMute: boolean;
+  /**
+   * URL to fetch the current album art from, normally served by the manager.
+   * Empty when there is no art. The URL changes whenever the art changes, so
+   * the panel can compare it with the last URL to tell when to fetch again.
+   */
+  albumArtUrl: string;
+  /** How much one volume up/down press changes the volume and source volume, in 1-100%. */
+  volumeStep: number;
+  /** Sources (inputs) of this player. */
+  playerSources:
+    | NSPanelEntityState_MediaPlayer_SourceSelection
+    | undefined;
+  /**
+   * Sources of the source player feeding this player, if it has one (see
+   * source_volume). Unset when there is no source player. Changes completely
+   * when the player switches to another source.
+   */
+  sourcePlayerSources:
+    | NSPanelEntityState_MediaPlayer_SourceSelection
+    | undefined;
+  /**
+   * Playback position of the current media. Only valid if has_media_position is set.
+   * The controller only reports the position when playback starts, stops or seeks,
+   * not continuously. While playing, the current position is
+   * media_position + (now - media_position_updated_at). As the state is retained,
+   * a panel may receive it long after it was sent, so it must not count from when
+   * the state arrived.
+   */
+  hasMediaPosition: boolean;
+  /** In seconds, at media_position_updated_at */
+  mediaPosition: number;
+  /** Unix time in seconds */
+  mediaPositionUpdatedAt: number;
+  /** In seconds, 0 if unknown (for example a live stream) */
+  mediaDuration: number;
+}
+
+export enum NSPanelEntityState_MediaPlayer_PlaybackState {
+  UNKNOWN = 0,
+  OFF = 1,
+  ON = 2,
+  IDLE = 3,
+  PLAYING = 4,
+  PAUSED = 5,
+  BUFFERING = 6,
+  UNRECOGNIZED = -1,
+}
+
+export function nSPanelEntityState_MediaPlayer_PlaybackStateFromJSON(
+  object: any,
+): NSPanelEntityState_MediaPlayer_PlaybackState {
+  switch (object) {
+    case 0:
+    case "UNKNOWN":
+      return NSPanelEntityState_MediaPlayer_PlaybackState.UNKNOWN;
+    case 1:
+    case "OFF":
+      return NSPanelEntityState_MediaPlayer_PlaybackState.OFF;
+    case 2:
+    case "ON":
+      return NSPanelEntityState_MediaPlayer_PlaybackState.ON;
+    case 3:
+    case "IDLE":
+      return NSPanelEntityState_MediaPlayer_PlaybackState.IDLE;
+    case 4:
+    case "PLAYING":
+      return NSPanelEntityState_MediaPlayer_PlaybackState.PLAYING;
+    case 5:
+    case "PAUSED":
+      return NSPanelEntityState_MediaPlayer_PlaybackState.PAUSED;
+    case 6:
+    case "BUFFERING":
+      return NSPanelEntityState_MediaPlayer_PlaybackState.BUFFERING;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return NSPanelEntityState_MediaPlayer_PlaybackState.UNRECOGNIZED;
+  }
+}
+
+export function nSPanelEntityState_MediaPlayer_PlaybackStateToJSON(
+  object: NSPanelEntityState_MediaPlayer_PlaybackState,
+): string {
+  switch (object) {
+    case NSPanelEntityState_MediaPlayer_PlaybackState.UNKNOWN:
+      return "UNKNOWN";
+    case NSPanelEntityState_MediaPlayer_PlaybackState.OFF:
+      return "OFF";
+    case NSPanelEntityState_MediaPlayer_PlaybackState.ON:
+      return "ON";
+    case NSPanelEntityState_MediaPlayer_PlaybackState.IDLE:
+      return "IDLE";
+    case NSPanelEntityState_MediaPlayer_PlaybackState.PLAYING:
+      return "PLAYING";
+    case NSPanelEntityState_MediaPlayer_PlaybackState.PAUSED:
+      return "PAUSED";
+    case NSPanelEntityState_MediaPlayer_PlaybackState.BUFFERING:
+      return "BUFFERING";
+    case NSPanelEntityState_MediaPlayer_PlaybackState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export interface NSPanelEntityState_MediaPlayer_SourceSelection {
+  sources: string[];
+  /**
+   * Empty if unknown. Not every player reports its current source, and it
+   * is not always one of the listed sources.
+   */
+  currentSource: string;
+  canSelect: boolean;
+}
+
+export interface NSPanelEntityState_Cover {
+  coverId: number;
+  name: string;
+  state: NSPanelEntityState_Cover_CoverState;
+  /**
+   * The controller currently reports a position. Some covers accept a target
+   * position but do not report their current position, so this is separate
+   * from can_set_position.
+   */
+  hasPosition: boolean;
+  /** 0 = closed, 100 = open */
+  position: number;
+  hasTiltPosition: boolean;
+  /** 0-100 */
+  tiltPosition: number;
+  canOpen: boolean;
+  canClose: boolean;
+  canStop: boolean;
+  canSetPosition: boolean;
+  canOpenTilt: boolean;
+  canCloseTilt: boolean;
+  canStopTilt: boolean;
+  canSetTiltPosition: boolean;
+  /** Optional hint for the panel icon, for example "blind" or "garage". */
+  deviceClass: string;
+  /** Preset position numbers. */
+  positionPreset1: number;
+  positionPreset2: number;
+  positionPreset3: number;
+  tiltPreset1: number;
+  tiltPreset2: number;
+  tiltPreset3: number;
+}
+
+export enum NSPanelEntityState_Cover_CoverState {
+  UNKNOWN = 0,
+  OPEN = 1,
+  CLOSED = 2,
+  OPENING = 3,
+  CLOSING = 4,
+  UNAVAILABLE = 5,
+  UNRECOGNIZED = -1,
+}
+
+export function nSPanelEntityState_Cover_CoverStateFromJSON(object: any): NSPanelEntityState_Cover_CoverState {
+  switch (object) {
+    case 0:
+    case "UNKNOWN":
+      return NSPanelEntityState_Cover_CoverState.UNKNOWN;
+    case 1:
+    case "OPEN":
+      return NSPanelEntityState_Cover_CoverState.OPEN;
+    case 2:
+    case "CLOSED":
+      return NSPanelEntityState_Cover_CoverState.CLOSED;
+    case 3:
+    case "OPENING":
+      return NSPanelEntityState_Cover_CoverState.OPENING;
+    case 4:
+    case "CLOSING":
+      return NSPanelEntityState_Cover_CoverState.CLOSING;
+    case 5:
+    case "UNAVAILABLE":
+      return NSPanelEntityState_Cover_CoverState.UNAVAILABLE;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return NSPanelEntityState_Cover_CoverState.UNRECOGNIZED;
+  }
+}
+
+export function nSPanelEntityState_Cover_CoverStateToJSON(object: NSPanelEntityState_Cover_CoverState): string {
+  switch (object) {
+    case NSPanelEntityState_Cover_CoverState.UNKNOWN:
+      return "UNKNOWN";
+    case NSPanelEntityState_Cover_CoverState.OPEN:
+      return "OPEN";
+    case NSPanelEntityState_Cover_CoverState.CLOSED:
+      return "CLOSED";
+    case NSPanelEntityState_Cover_CoverState.OPENING:
+      return "OPENING";
+    case NSPanelEntityState_Cover_CoverState.CLOSING:
+      return "CLOSING";
+    case NSPanelEntityState_Cover_CoverState.UNAVAILABLE:
+      return "UNAVAILABLE";
+    case NSPanelEntityState_Cover_CoverState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 function createBaseNSPanelEntityState(): NSPanelEntityState {
-  return { light: undefined, thermostat: undefined };
+  return { light: undefined, thermostat: undefined, mediaPlayer: undefined, cover: undefined };
 }
 
 export const NSPanelEntityState: MessageFns<NSPanelEntityState> = {
@@ -93,6 +322,12 @@ export const NSPanelEntityState: MessageFns<NSPanelEntityState> = {
     }
     if (message.thermostat !== undefined) {
       NSPanelEntityState_Thermostat.encode(message.thermostat, writer.uint32(18).fork()).join();
+    }
+    if (message.mediaPlayer !== undefined) {
+      NSPanelEntityState_MediaPlayer.encode(message.mediaPlayer, writer.uint32(26).fork()).join();
+    }
+    if (message.cover !== undefined) {
+      NSPanelEntityState_Cover.encode(message.cover, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -120,6 +355,22 @@ export const NSPanelEntityState: MessageFns<NSPanelEntityState> = {
           message.thermostat = NSPanelEntityState_Thermostat.decode(reader, reader.uint32());
           continue;
         }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.mediaPlayer = NSPanelEntityState_MediaPlayer.decode(reader, reader.uint32());
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.cover = NSPanelEntityState_Cover.decode(reader, reader.uint32());
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -133,6 +384,12 @@ export const NSPanelEntityState: MessageFns<NSPanelEntityState> = {
     return {
       light: isSet(object.light) ? NSPanelEntityState_Light.fromJSON(object.light) : undefined,
       thermostat: isSet(object.thermostat) ? NSPanelEntityState_Thermostat.fromJSON(object.thermostat) : undefined,
+      mediaPlayer: isSet(object.mediaPlayer)
+        ? NSPanelEntityState_MediaPlayer.fromJSON(object.mediaPlayer)
+        : isSet(object.media_player)
+        ? NSPanelEntityState_MediaPlayer.fromJSON(object.media_player)
+        : undefined,
+      cover: isSet(object.cover) ? NSPanelEntityState_Cover.fromJSON(object.cover) : undefined,
     };
   },
 
@@ -143,6 +400,12 @@ export const NSPanelEntityState: MessageFns<NSPanelEntityState> = {
     }
     if (message.thermostat !== undefined) {
       obj.thermostat = NSPanelEntityState_Thermostat.toJSON(message.thermostat);
+    }
+    if (message.mediaPlayer !== undefined) {
+      obj.mediaPlayer = NSPanelEntityState_MediaPlayer.toJSON(message.mediaPlayer);
+    }
+    if (message.cover !== undefined) {
+      obj.cover = NSPanelEntityState_Cover.toJSON(message.cover);
     }
     return obj;
   },
@@ -157,6 +420,12 @@ export const NSPanelEntityState: MessageFns<NSPanelEntityState> = {
       : undefined;
     message.thermostat = (object.thermostat !== undefined && object.thermostat !== null)
       ? NSPanelEntityState_Thermostat.fromPartial(object.thermostat)
+      : undefined;
+    message.mediaPlayer = (object.mediaPlayer !== undefined && object.mediaPlayer !== null)
+      ? NSPanelEntityState_MediaPlayer.fromPartial(object.mediaPlayer)
+      : undefined;
+    message.cover = (object.cover !== undefined && object.cover !== null)
+      ? NSPanelEntityState_Cover.fromPartial(object.cover)
       : undefined;
     return message;
   },
@@ -808,6 +1077,1133 @@ export const NSPanelEntityState_Thermostat_ThermostatOption_ThermostatOptionValu
   },
 };
 
+function createBaseNSPanelEntityState_MediaPlayer(): NSPanelEntityState_MediaPlayer {
+  return {
+    mediaPlayerId: 0,
+    name: "",
+    state: 0,
+    mediaTitle: "",
+    mediaArtist: "",
+    volume: 0,
+    isMuted: false,
+    hasSourceVolume: false,
+    sourceVolume: 0,
+    canPlay: false,
+    canPause: false,
+    canNextTrack: false,
+    canPreviousTrack: false,
+    canSetVolume: false,
+    canMute: false,
+    albumArtUrl: "",
+    volumeStep: 0,
+    playerSources: undefined,
+    sourcePlayerSources: undefined,
+    hasMediaPosition: false,
+    mediaPosition: 0,
+    mediaPositionUpdatedAt: 0,
+    mediaDuration: 0,
+  };
+}
+
+export const NSPanelEntityState_MediaPlayer: MessageFns<NSPanelEntityState_MediaPlayer> = {
+  encode(message: NSPanelEntityState_MediaPlayer, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.mediaPlayerId !== 0) {
+      writer.uint32(8).int32(message.mediaPlayerId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.state !== 0) {
+      writer.uint32(24).int32(message.state);
+    }
+    if (message.mediaTitle !== "") {
+      writer.uint32(34).string(message.mediaTitle);
+    }
+    if (message.mediaArtist !== "") {
+      writer.uint32(42).string(message.mediaArtist);
+    }
+    if (message.volume !== 0) {
+      writer.uint32(48).int32(message.volume);
+    }
+    if (message.isMuted !== false) {
+      writer.uint32(56).bool(message.isMuted);
+    }
+    if (message.hasSourceVolume !== false) {
+      writer.uint32(64).bool(message.hasSourceVolume);
+    }
+    if (message.sourceVolume !== 0) {
+      writer.uint32(72).int32(message.sourceVolume);
+    }
+    if (message.canPlay !== false) {
+      writer.uint32(80).bool(message.canPlay);
+    }
+    if (message.canPause !== false) {
+      writer.uint32(88).bool(message.canPause);
+    }
+    if (message.canNextTrack !== false) {
+      writer.uint32(96).bool(message.canNextTrack);
+    }
+    if (message.canPreviousTrack !== false) {
+      writer.uint32(104).bool(message.canPreviousTrack);
+    }
+    if (message.canSetVolume !== false) {
+      writer.uint32(112).bool(message.canSetVolume);
+    }
+    if (message.canMute !== false) {
+      writer.uint32(120).bool(message.canMute);
+    }
+    if (message.albumArtUrl !== "") {
+      writer.uint32(130).string(message.albumArtUrl);
+    }
+    if (message.volumeStep !== 0) {
+      writer.uint32(136).int32(message.volumeStep);
+    }
+    if (message.playerSources !== undefined) {
+      NSPanelEntityState_MediaPlayer_SourceSelection.encode(message.playerSources, writer.uint32(146).fork()).join();
+    }
+    if (message.sourcePlayerSources !== undefined) {
+      NSPanelEntityState_MediaPlayer_SourceSelection.encode(message.sourcePlayerSources, writer.uint32(154).fork())
+        .join();
+    }
+    if (message.hasMediaPosition !== false) {
+      writer.uint32(160).bool(message.hasMediaPosition);
+    }
+    if (message.mediaPosition !== 0) {
+      writer.uint32(168).int32(message.mediaPosition);
+    }
+    if (message.mediaPositionUpdatedAt !== 0) {
+      writer.uint32(176).int64(message.mediaPositionUpdatedAt);
+    }
+    if (message.mediaDuration !== 0) {
+      writer.uint32(184).int32(message.mediaDuration);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NSPanelEntityState_MediaPlayer {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseNSPanelEntityState_MediaPlayer();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.mediaPlayerId = reader.int32();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.name = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.state = reader.int32() as any;
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.mediaTitle = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.mediaArtist = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.volume = reader.int32();
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.isMuted = reader.bool();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.hasSourceVolume = reader.bool();
+          continue;
+        }
+        case 9: {
+          if (tag !== 72) {
+            break;
+          }
+
+          message.sourceVolume = reader.int32();
+          continue;
+        }
+        case 10: {
+          if (tag !== 80) {
+            break;
+          }
+
+          message.canPlay = reader.bool();
+          continue;
+        }
+        case 11: {
+          if (tag !== 88) {
+            break;
+          }
+
+          message.canPause = reader.bool();
+          continue;
+        }
+        case 12: {
+          if (tag !== 96) {
+            break;
+          }
+
+          message.canNextTrack = reader.bool();
+          continue;
+        }
+        case 13: {
+          if (tag !== 104) {
+            break;
+          }
+
+          message.canPreviousTrack = reader.bool();
+          continue;
+        }
+        case 14: {
+          if (tag !== 112) {
+            break;
+          }
+
+          message.canSetVolume = reader.bool();
+          continue;
+        }
+        case 15: {
+          if (tag !== 120) {
+            break;
+          }
+
+          message.canMute = reader.bool();
+          continue;
+        }
+        case 16: {
+          if (tag !== 130) {
+            break;
+          }
+
+          message.albumArtUrl = reader.string();
+          continue;
+        }
+        case 17: {
+          if (tag !== 136) {
+            break;
+          }
+
+          message.volumeStep = reader.int32();
+          continue;
+        }
+        case 18: {
+          if (tag !== 146) {
+            break;
+          }
+
+          message.playerSources = NSPanelEntityState_MediaPlayer_SourceSelection.decode(reader, reader.uint32());
+          continue;
+        }
+        case 19: {
+          if (tag !== 154) {
+            break;
+          }
+
+          message.sourcePlayerSources = NSPanelEntityState_MediaPlayer_SourceSelection.decode(reader, reader.uint32());
+          continue;
+        }
+        case 20: {
+          if (tag !== 160) {
+            break;
+          }
+
+          message.hasMediaPosition = reader.bool();
+          continue;
+        }
+        case 21: {
+          if (tag !== 168) {
+            break;
+          }
+
+          message.mediaPosition = reader.int32();
+          continue;
+        }
+        case 22: {
+          if (tag !== 176) {
+            break;
+          }
+
+          message.mediaPositionUpdatedAt = longToNumber(reader.int64());
+          continue;
+        }
+        case 23: {
+          if (tag !== 184) {
+            break;
+          }
+
+          message.mediaDuration = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): NSPanelEntityState_MediaPlayer {
+    return {
+      mediaPlayerId: isSet(object.mediaPlayerId)
+        ? globalThis.Number(object.mediaPlayerId)
+        : isSet(object.media_player_id)
+        ? globalThis.Number(object.media_player_id)
+        : 0,
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      state: isSet(object.state) ? nSPanelEntityState_MediaPlayer_PlaybackStateFromJSON(object.state) : 0,
+      mediaTitle: isSet(object.mediaTitle)
+        ? globalThis.String(object.mediaTitle)
+        : isSet(object.media_title)
+        ? globalThis.String(object.media_title)
+        : "",
+      mediaArtist: isSet(object.mediaArtist)
+        ? globalThis.String(object.mediaArtist)
+        : isSet(object.media_artist)
+        ? globalThis.String(object.media_artist)
+        : "",
+      volume: isSet(object.volume) ? globalThis.Number(object.volume) : 0,
+      isMuted: isSet(object.isMuted)
+        ? globalThis.Boolean(object.isMuted)
+        : isSet(object.is_muted)
+        ? globalThis.Boolean(object.is_muted)
+        : false,
+      hasSourceVolume: isSet(object.hasSourceVolume)
+        ? globalThis.Boolean(object.hasSourceVolume)
+        : isSet(object.has_source_volume)
+        ? globalThis.Boolean(object.has_source_volume)
+        : false,
+      sourceVolume: isSet(object.sourceVolume)
+        ? globalThis.Number(object.sourceVolume)
+        : isSet(object.source_volume)
+        ? globalThis.Number(object.source_volume)
+        : 0,
+      canPlay: isSet(object.canPlay)
+        ? globalThis.Boolean(object.canPlay)
+        : isSet(object.can_play)
+        ? globalThis.Boolean(object.can_play)
+        : false,
+      canPause: isSet(object.canPause)
+        ? globalThis.Boolean(object.canPause)
+        : isSet(object.can_pause)
+        ? globalThis.Boolean(object.can_pause)
+        : false,
+      canNextTrack: isSet(object.canNextTrack)
+        ? globalThis.Boolean(object.canNextTrack)
+        : isSet(object.can_next_track)
+        ? globalThis.Boolean(object.can_next_track)
+        : false,
+      canPreviousTrack: isSet(object.canPreviousTrack)
+        ? globalThis.Boolean(object.canPreviousTrack)
+        : isSet(object.can_previous_track)
+        ? globalThis.Boolean(object.can_previous_track)
+        : false,
+      canSetVolume: isSet(object.canSetVolume)
+        ? globalThis.Boolean(object.canSetVolume)
+        : isSet(object.can_set_volume)
+        ? globalThis.Boolean(object.can_set_volume)
+        : false,
+      canMute: isSet(object.canMute)
+        ? globalThis.Boolean(object.canMute)
+        : isSet(object.can_mute)
+        ? globalThis.Boolean(object.can_mute)
+        : false,
+      albumArtUrl: isSet(object.albumArtUrl)
+        ? globalThis.String(object.albumArtUrl)
+        : isSet(object.album_art_url)
+        ? globalThis.String(object.album_art_url)
+        : "",
+      volumeStep: isSet(object.volumeStep)
+        ? globalThis.Number(object.volumeStep)
+        : isSet(object.volume_step)
+        ? globalThis.Number(object.volume_step)
+        : 0,
+      playerSources: isSet(object.playerSources)
+        ? NSPanelEntityState_MediaPlayer_SourceSelection.fromJSON(object.playerSources)
+        : isSet(object.player_sources)
+        ? NSPanelEntityState_MediaPlayer_SourceSelection.fromJSON(object.player_sources)
+        : undefined,
+      sourcePlayerSources: isSet(object.sourcePlayerSources)
+        ? NSPanelEntityState_MediaPlayer_SourceSelection.fromJSON(object.sourcePlayerSources)
+        : isSet(object.source_player_sources)
+        ? NSPanelEntityState_MediaPlayer_SourceSelection.fromJSON(object.source_player_sources)
+        : undefined,
+      hasMediaPosition: isSet(object.hasMediaPosition)
+        ? globalThis.Boolean(object.hasMediaPosition)
+        : isSet(object.has_media_position)
+        ? globalThis.Boolean(object.has_media_position)
+        : false,
+      mediaPosition: isSet(object.mediaPosition)
+        ? globalThis.Number(object.mediaPosition)
+        : isSet(object.media_position)
+        ? globalThis.Number(object.media_position)
+        : 0,
+      mediaPositionUpdatedAt: isSet(object.mediaPositionUpdatedAt)
+        ? globalThis.Number(object.mediaPositionUpdatedAt)
+        : isSet(object.media_position_updated_at)
+        ? globalThis.Number(object.media_position_updated_at)
+        : 0,
+      mediaDuration: isSet(object.mediaDuration)
+        ? globalThis.Number(object.mediaDuration)
+        : isSet(object.media_duration)
+        ? globalThis.Number(object.media_duration)
+        : 0,
+    };
+  },
+
+  toJSON(message: NSPanelEntityState_MediaPlayer): unknown {
+    const obj: any = {};
+    if (message.mediaPlayerId !== 0) {
+      obj.mediaPlayerId = Math.round(message.mediaPlayerId);
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.state !== 0) {
+      obj.state = nSPanelEntityState_MediaPlayer_PlaybackStateToJSON(message.state);
+    }
+    if (message.mediaTitle !== "") {
+      obj.mediaTitle = message.mediaTitle;
+    }
+    if (message.mediaArtist !== "") {
+      obj.mediaArtist = message.mediaArtist;
+    }
+    if (message.volume !== 0) {
+      obj.volume = Math.round(message.volume);
+    }
+    if (message.isMuted !== false) {
+      obj.isMuted = message.isMuted;
+    }
+    if (message.hasSourceVolume !== false) {
+      obj.hasSourceVolume = message.hasSourceVolume;
+    }
+    if (message.sourceVolume !== 0) {
+      obj.sourceVolume = Math.round(message.sourceVolume);
+    }
+    if (message.canPlay !== false) {
+      obj.canPlay = message.canPlay;
+    }
+    if (message.canPause !== false) {
+      obj.canPause = message.canPause;
+    }
+    if (message.canNextTrack !== false) {
+      obj.canNextTrack = message.canNextTrack;
+    }
+    if (message.canPreviousTrack !== false) {
+      obj.canPreviousTrack = message.canPreviousTrack;
+    }
+    if (message.canSetVolume !== false) {
+      obj.canSetVolume = message.canSetVolume;
+    }
+    if (message.canMute !== false) {
+      obj.canMute = message.canMute;
+    }
+    if (message.albumArtUrl !== "") {
+      obj.albumArtUrl = message.albumArtUrl;
+    }
+    if (message.volumeStep !== 0) {
+      obj.volumeStep = Math.round(message.volumeStep);
+    }
+    if (message.playerSources !== undefined) {
+      obj.playerSources = NSPanelEntityState_MediaPlayer_SourceSelection.toJSON(message.playerSources);
+    }
+    if (message.sourcePlayerSources !== undefined) {
+      obj.sourcePlayerSources = NSPanelEntityState_MediaPlayer_SourceSelection.toJSON(message.sourcePlayerSources);
+    }
+    if (message.hasMediaPosition !== false) {
+      obj.hasMediaPosition = message.hasMediaPosition;
+    }
+    if (message.mediaPosition !== 0) {
+      obj.mediaPosition = Math.round(message.mediaPosition);
+    }
+    if (message.mediaPositionUpdatedAt !== 0) {
+      obj.mediaPositionUpdatedAt = Math.round(message.mediaPositionUpdatedAt);
+    }
+    if (message.mediaDuration !== 0) {
+      obj.mediaDuration = Math.round(message.mediaDuration);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<NSPanelEntityState_MediaPlayer>, I>>(base?: I): NSPanelEntityState_MediaPlayer {
+    return NSPanelEntityState_MediaPlayer.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<NSPanelEntityState_MediaPlayer>, I>>(
+    object: I,
+  ): NSPanelEntityState_MediaPlayer {
+    const message = createBaseNSPanelEntityState_MediaPlayer();
+    message.mediaPlayerId = object.mediaPlayerId ?? 0;
+    message.name = object.name ?? "";
+    message.state = object.state ?? 0;
+    message.mediaTitle = object.mediaTitle ?? "";
+    message.mediaArtist = object.mediaArtist ?? "";
+    message.volume = object.volume ?? 0;
+    message.isMuted = object.isMuted ?? false;
+    message.hasSourceVolume = object.hasSourceVolume ?? false;
+    message.sourceVolume = object.sourceVolume ?? 0;
+    message.canPlay = object.canPlay ?? false;
+    message.canPause = object.canPause ?? false;
+    message.canNextTrack = object.canNextTrack ?? false;
+    message.canPreviousTrack = object.canPreviousTrack ?? false;
+    message.canSetVolume = object.canSetVolume ?? false;
+    message.canMute = object.canMute ?? false;
+    message.albumArtUrl = object.albumArtUrl ?? "";
+    message.volumeStep = object.volumeStep ?? 0;
+    message.playerSources = (object.playerSources !== undefined && object.playerSources !== null)
+      ? NSPanelEntityState_MediaPlayer_SourceSelection.fromPartial(object.playerSources)
+      : undefined;
+    message.sourcePlayerSources = (object.sourcePlayerSources !== undefined && object.sourcePlayerSources !== null)
+      ? NSPanelEntityState_MediaPlayer_SourceSelection.fromPartial(object.sourcePlayerSources)
+      : undefined;
+    message.hasMediaPosition = object.hasMediaPosition ?? false;
+    message.mediaPosition = object.mediaPosition ?? 0;
+    message.mediaPositionUpdatedAt = object.mediaPositionUpdatedAt ?? 0;
+    message.mediaDuration = object.mediaDuration ?? 0;
+    return message;
+  },
+};
+
+function createBaseNSPanelEntityState_MediaPlayer_SourceSelection(): NSPanelEntityState_MediaPlayer_SourceSelection {
+  return { sources: [], currentSource: "", canSelect: false };
+}
+
+export const NSPanelEntityState_MediaPlayer_SourceSelection: MessageFns<
+  NSPanelEntityState_MediaPlayer_SourceSelection
+> = {
+  encode(
+    message: NSPanelEntityState_MediaPlayer_SourceSelection,
+    writer: BinaryWriter = new BinaryWriter(),
+  ): BinaryWriter {
+    for (const v of message.sources) {
+      writer.uint32(10).string(v!);
+    }
+    if (message.currentSource !== "") {
+      writer.uint32(18).string(message.currentSource);
+    }
+    if (message.canSelect !== false) {
+      writer.uint32(24).bool(message.canSelect);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NSPanelEntityState_MediaPlayer_SourceSelection {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseNSPanelEntityState_MediaPlayer_SourceSelection();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.sources.push(reader.string());
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.currentSource = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.canSelect = reader.bool();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): NSPanelEntityState_MediaPlayer_SourceSelection {
+    return {
+      sources: globalThis.Array.isArray(object?.sources) ? object.sources.map((e: any) => globalThis.String(e)) : [],
+      currentSource: isSet(object.currentSource)
+        ? globalThis.String(object.currentSource)
+        : isSet(object.current_source)
+        ? globalThis.String(object.current_source)
+        : "",
+      canSelect: isSet(object.canSelect)
+        ? globalThis.Boolean(object.canSelect)
+        : isSet(object.can_select)
+        ? globalThis.Boolean(object.can_select)
+        : false,
+    };
+  },
+
+  toJSON(message: NSPanelEntityState_MediaPlayer_SourceSelection): unknown {
+    const obj: any = {};
+    if (message.sources?.length) {
+      obj.sources = message.sources;
+    }
+    if (message.currentSource !== "") {
+      obj.currentSource = message.currentSource;
+    }
+    if (message.canSelect !== false) {
+      obj.canSelect = message.canSelect;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<NSPanelEntityState_MediaPlayer_SourceSelection>, I>>(
+    base?: I,
+  ): NSPanelEntityState_MediaPlayer_SourceSelection {
+    return NSPanelEntityState_MediaPlayer_SourceSelection.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<NSPanelEntityState_MediaPlayer_SourceSelection>, I>>(
+    object: I,
+  ): NSPanelEntityState_MediaPlayer_SourceSelection {
+    const message = createBaseNSPanelEntityState_MediaPlayer_SourceSelection();
+    message.sources = object.sources?.map((e) => e) || [];
+    message.currentSource = object.currentSource ?? "";
+    message.canSelect = object.canSelect ?? false;
+    return message;
+  },
+};
+
+function createBaseNSPanelEntityState_Cover(): NSPanelEntityState_Cover {
+  return {
+    coverId: 0,
+    name: "",
+    state: 0,
+    hasPosition: false,
+    position: 0,
+    hasTiltPosition: false,
+    tiltPosition: 0,
+    canOpen: false,
+    canClose: false,
+    canStop: false,
+    canSetPosition: false,
+    canOpenTilt: false,
+    canCloseTilt: false,
+    canStopTilt: false,
+    canSetTiltPosition: false,
+    deviceClass: "",
+    positionPreset1: 0,
+    positionPreset2: 0,
+    positionPreset3: 0,
+    tiltPreset1: 0,
+    tiltPreset2: 0,
+    tiltPreset3: 0,
+  };
+}
+
+export const NSPanelEntityState_Cover: MessageFns<NSPanelEntityState_Cover> = {
+  encode(message: NSPanelEntityState_Cover, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.coverId !== 0) {
+      writer.uint32(8).int32(message.coverId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.state !== 0) {
+      writer.uint32(24).int32(message.state);
+    }
+    if (message.hasPosition !== false) {
+      writer.uint32(32).bool(message.hasPosition);
+    }
+    if (message.position !== 0) {
+      writer.uint32(40).int32(message.position);
+    }
+    if (message.hasTiltPosition !== false) {
+      writer.uint32(48).bool(message.hasTiltPosition);
+    }
+    if (message.tiltPosition !== 0) {
+      writer.uint32(56).int32(message.tiltPosition);
+    }
+    if (message.canOpen !== false) {
+      writer.uint32(64).bool(message.canOpen);
+    }
+    if (message.canClose !== false) {
+      writer.uint32(72).bool(message.canClose);
+    }
+    if (message.canStop !== false) {
+      writer.uint32(80).bool(message.canStop);
+    }
+    if (message.canSetPosition !== false) {
+      writer.uint32(88).bool(message.canSetPosition);
+    }
+    if (message.canOpenTilt !== false) {
+      writer.uint32(96).bool(message.canOpenTilt);
+    }
+    if (message.canCloseTilt !== false) {
+      writer.uint32(104).bool(message.canCloseTilt);
+    }
+    if (message.canStopTilt !== false) {
+      writer.uint32(112).bool(message.canStopTilt);
+    }
+    if (message.canSetTiltPosition !== false) {
+      writer.uint32(120).bool(message.canSetTiltPosition);
+    }
+    if (message.deviceClass !== "") {
+      writer.uint32(130).string(message.deviceClass);
+    }
+    if (message.positionPreset1 !== 0) {
+      writer.uint32(136).int32(message.positionPreset1);
+    }
+    if (message.positionPreset2 !== 0) {
+      writer.uint32(144).int32(message.positionPreset2);
+    }
+    if (message.positionPreset3 !== 0) {
+      writer.uint32(152).int32(message.positionPreset3);
+    }
+    if (message.tiltPreset1 !== 0) {
+      writer.uint32(160).int32(message.tiltPreset1);
+    }
+    if (message.tiltPreset2 !== 0) {
+      writer.uint32(168).int32(message.tiltPreset2);
+    }
+    if (message.tiltPreset3 !== 0) {
+      writer.uint32(176).int32(message.tiltPreset3);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NSPanelEntityState_Cover {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseNSPanelEntityState_Cover();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.coverId = reader.int32();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.name = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.state = reader.int32() as any;
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.hasPosition = reader.bool();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.position = reader.int32();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.hasTiltPosition = reader.bool();
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.tiltPosition = reader.int32();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.canOpen = reader.bool();
+          continue;
+        }
+        case 9: {
+          if (tag !== 72) {
+            break;
+          }
+
+          message.canClose = reader.bool();
+          continue;
+        }
+        case 10: {
+          if (tag !== 80) {
+            break;
+          }
+
+          message.canStop = reader.bool();
+          continue;
+        }
+        case 11: {
+          if (tag !== 88) {
+            break;
+          }
+
+          message.canSetPosition = reader.bool();
+          continue;
+        }
+        case 12: {
+          if (tag !== 96) {
+            break;
+          }
+
+          message.canOpenTilt = reader.bool();
+          continue;
+        }
+        case 13: {
+          if (tag !== 104) {
+            break;
+          }
+
+          message.canCloseTilt = reader.bool();
+          continue;
+        }
+        case 14: {
+          if (tag !== 112) {
+            break;
+          }
+
+          message.canStopTilt = reader.bool();
+          continue;
+        }
+        case 15: {
+          if (tag !== 120) {
+            break;
+          }
+
+          message.canSetTiltPosition = reader.bool();
+          continue;
+        }
+        case 16: {
+          if (tag !== 130) {
+            break;
+          }
+
+          message.deviceClass = reader.string();
+          continue;
+        }
+        case 17: {
+          if (tag !== 136) {
+            break;
+          }
+
+          message.positionPreset1 = reader.int32();
+          continue;
+        }
+        case 18: {
+          if (tag !== 144) {
+            break;
+          }
+
+          message.positionPreset2 = reader.int32();
+          continue;
+        }
+        case 19: {
+          if (tag !== 152) {
+            break;
+          }
+
+          message.positionPreset3 = reader.int32();
+          continue;
+        }
+        case 20: {
+          if (tag !== 160) {
+            break;
+          }
+
+          message.tiltPreset1 = reader.int32();
+          continue;
+        }
+        case 21: {
+          if (tag !== 168) {
+            break;
+          }
+
+          message.tiltPreset2 = reader.int32();
+          continue;
+        }
+        case 22: {
+          if (tag !== 176) {
+            break;
+          }
+
+          message.tiltPreset3 = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): NSPanelEntityState_Cover {
+    return {
+      coverId: isSet(object.coverId)
+        ? globalThis.Number(object.coverId)
+        : isSet(object.cover_id)
+        ? globalThis.Number(object.cover_id)
+        : 0,
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      state: isSet(object.state) ? nSPanelEntityState_Cover_CoverStateFromJSON(object.state) : 0,
+      hasPosition: isSet(object.hasPosition)
+        ? globalThis.Boolean(object.hasPosition)
+        : isSet(object.has_position)
+        ? globalThis.Boolean(object.has_position)
+        : false,
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+      hasTiltPosition: isSet(object.hasTiltPosition)
+        ? globalThis.Boolean(object.hasTiltPosition)
+        : isSet(object.has_tilt_position)
+        ? globalThis.Boolean(object.has_tilt_position)
+        : false,
+      tiltPosition: isSet(object.tiltPosition)
+        ? globalThis.Number(object.tiltPosition)
+        : isSet(object.tilt_position)
+        ? globalThis.Number(object.tilt_position)
+        : 0,
+      canOpen: isSet(object.canOpen)
+        ? globalThis.Boolean(object.canOpen)
+        : isSet(object.can_open)
+        ? globalThis.Boolean(object.can_open)
+        : false,
+      canClose: isSet(object.canClose)
+        ? globalThis.Boolean(object.canClose)
+        : isSet(object.can_close)
+        ? globalThis.Boolean(object.can_close)
+        : false,
+      canStop: isSet(object.canStop)
+        ? globalThis.Boolean(object.canStop)
+        : isSet(object.can_stop)
+        ? globalThis.Boolean(object.can_stop)
+        : false,
+      canSetPosition: isSet(object.canSetPosition)
+        ? globalThis.Boolean(object.canSetPosition)
+        : isSet(object.can_set_position)
+        ? globalThis.Boolean(object.can_set_position)
+        : false,
+      canOpenTilt: isSet(object.canOpenTilt)
+        ? globalThis.Boolean(object.canOpenTilt)
+        : isSet(object.can_open_tilt)
+        ? globalThis.Boolean(object.can_open_tilt)
+        : false,
+      canCloseTilt: isSet(object.canCloseTilt)
+        ? globalThis.Boolean(object.canCloseTilt)
+        : isSet(object.can_close_tilt)
+        ? globalThis.Boolean(object.can_close_tilt)
+        : false,
+      canStopTilt: isSet(object.canStopTilt)
+        ? globalThis.Boolean(object.canStopTilt)
+        : isSet(object.can_stop_tilt)
+        ? globalThis.Boolean(object.can_stop_tilt)
+        : false,
+      canSetTiltPosition: isSet(object.canSetTiltPosition)
+        ? globalThis.Boolean(object.canSetTiltPosition)
+        : isSet(object.can_set_tilt_position)
+        ? globalThis.Boolean(object.can_set_tilt_position)
+        : false,
+      deviceClass: isSet(object.deviceClass)
+        ? globalThis.String(object.deviceClass)
+        : isSet(object.device_class)
+        ? globalThis.String(object.device_class)
+        : "",
+      positionPreset1: isSet(object.positionPreset1)
+        ? globalThis.Number(object.positionPreset1)
+        : isSet(object.position_preset1)
+        ? globalThis.Number(object.position_preset1)
+        : 0,
+      positionPreset2: isSet(object.positionPreset2)
+        ? globalThis.Number(object.positionPreset2)
+        : isSet(object.position_preset2)
+        ? globalThis.Number(object.position_preset2)
+        : 0,
+      positionPreset3: isSet(object.positionPreset3)
+        ? globalThis.Number(object.positionPreset3)
+        : isSet(object.position_preset3)
+        ? globalThis.Number(object.position_preset3)
+        : 0,
+      tiltPreset1: isSet(object.tiltPreset1)
+        ? globalThis.Number(object.tiltPreset1)
+        : isSet(object.tilt_preset1)
+        ? globalThis.Number(object.tilt_preset1)
+        : 0,
+      tiltPreset2: isSet(object.tiltPreset2)
+        ? globalThis.Number(object.tiltPreset2)
+        : isSet(object.tilt_preset2)
+        ? globalThis.Number(object.tilt_preset2)
+        : 0,
+      tiltPreset3: isSet(object.tiltPreset3)
+        ? globalThis.Number(object.tiltPreset3)
+        : isSet(object.tilt_preset3)
+        ? globalThis.Number(object.tilt_preset3)
+        : 0,
+    };
+  },
+
+  toJSON(message: NSPanelEntityState_Cover): unknown {
+    const obj: any = {};
+    if (message.coverId !== 0) {
+      obj.coverId = Math.round(message.coverId);
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.state !== 0) {
+      obj.state = nSPanelEntityState_Cover_CoverStateToJSON(message.state);
+    }
+    if (message.hasPosition !== false) {
+      obj.hasPosition = message.hasPosition;
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    if (message.hasTiltPosition !== false) {
+      obj.hasTiltPosition = message.hasTiltPosition;
+    }
+    if (message.tiltPosition !== 0) {
+      obj.tiltPosition = Math.round(message.tiltPosition);
+    }
+    if (message.canOpen !== false) {
+      obj.canOpen = message.canOpen;
+    }
+    if (message.canClose !== false) {
+      obj.canClose = message.canClose;
+    }
+    if (message.canStop !== false) {
+      obj.canStop = message.canStop;
+    }
+    if (message.canSetPosition !== false) {
+      obj.canSetPosition = message.canSetPosition;
+    }
+    if (message.canOpenTilt !== false) {
+      obj.canOpenTilt = message.canOpenTilt;
+    }
+    if (message.canCloseTilt !== false) {
+      obj.canCloseTilt = message.canCloseTilt;
+    }
+    if (message.canStopTilt !== false) {
+      obj.canStopTilt = message.canStopTilt;
+    }
+    if (message.canSetTiltPosition !== false) {
+      obj.canSetTiltPosition = message.canSetTiltPosition;
+    }
+    if (message.deviceClass !== "") {
+      obj.deviceClass = message.deviceClass;
+    }
+    if (message.positionPreset1 !== 0) {
+      obj.positionPreset1 = Math.round(message.positionPreset1);
+    }
+    if (message.positionPreset2 !== 0) {
+      obj.positionPreset2 = Math.round(message.positionPreset2);
+    }
+    if (message.positionPreset3 !== 0) {
+      obj.positionPreset3 = Math.round(message.positionPreset3);
+    }
+    if (message.tiltPreset1 !== 0) {
+      obj.tiltPreset1 = Math.round(message.tiltPreset1);
+    }
+    if (message.tiltPreset2 !== 0) {
+      obj.tiltPreset2 = Math.round(message.tiltPreset2);
+    }
+    if (message.tiltPreset3 !== 0) {
+      obj.tiltPreset3 = Math.round(message.tiltPreset3);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<NSPanelEntityState_Cover>, I>>(base?: I): NSPanelEntityState_Cover {
+    return NSPanelEntityState_Cover.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<NSPanelEntityState_Cover>, I>>(object: I): NSPanelEntityState_Cover {
+    const message = createBaseNSPanelEntityState_Cover();
+    message.coverId = object.coverId ?? 0;
+    message.name = object.name ?? "";
+    message.state = object.state ?? 0;
+    message.hasPosition = object.hasPosition ?? false;
+    message.position = object.position ?? 0;
+    message.hasTiltPosition = object.hasTiltPosition ?? false;
+    message.tiltPosition = object.tiltPosition ?? 0;
+    message.canOpen = object.canOpen ?? false;
+    message.canClose = object.canClose ?? false;
+    message.canStop = object.canStop ?? false;
+    message.canSetPosition = object.canSetPosition ?? false;
+    message.canOpenTilt = object.canOpenTilt ?? false;
+    message.canCloseTilt = object.canCloseTilt ?? false;
+    message.canStopTilt = object.canStopTilt ?? false;
+    message.canSetTiltPosition = object.canSetTiltPosition ?? false;
+    message.deviceClass = object.deviceClass ?? "";
+    message.positionPreset1 = object.positionPreset1 ?? 0;
+    message.positionPreset2 = object.positionPreset2 ?? 0;
+    message.positionPreset3 = object.positionPreset3 ?? 0;
+    message.tiltPreset1 = object.tiltPreset1 ?? 0;
+    message.tiltPreset2 = object.tiltPreset2 ?? 0;
+    message.tiltPreset3 = object.tiltPreset3 ?? 0;
+    return message;
+  },
+};
+
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
@@ -819,6 +2215,17 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function longToNumber(int64: { toString(): string }): number {
+  const num = globalThis.Number(int64.toString());
+  if (num > globalThis.Number.MAX_SAFE_INTEGER) {
+    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
+  }
+  if (num < globalThis.Number.MIN_SAFE_INTEGER) {
+    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
+  }
+  return num;
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;
