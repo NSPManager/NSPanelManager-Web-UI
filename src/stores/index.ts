@@ -7,3 +7,5 @@ export { useUIStore } from "./useUIStore";
 export { useIdleStore } from "./useIdleStore";
 export { useThermostatsStore } from "./useThermostatsStore";
 export { useConnectionStore } from "./useConnectionStore";
+export { useMediaPlayersStore } from "./useMediaPlayersStore";
+export { useCoversStore } from "./useCoversStore";

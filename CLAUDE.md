@@ -4,6 +4,8 @@ A browser-based "virtual NSPanel" for [NSPanelManager](https://github.com/NSPMan
 
 The NSPanelManager installation deploys it automatically, served under `/webapp/`.
 
+**Target version: NSPanelManager's `devel` branch.** That's what the owner runs, and it has unreleased features (media players, covers, sounds, `tz_posix`). Build against the `devel` protocol, not `main`.
+
 ## Stack
 React 19, TypeScript, Vite 8, Tailwind v4, Zustand 5, Radix (dialog, slider), `@stomp/stompjs`, protobuf via `ts-proto`, and React Router 7.
 
@@ -17,7 +19,10 @@ React 19, TypeScript, Vite 8, Tailwind v4, Zustand 5, Radix (dialog, slider), `@
   - Tests use jsdom and live next to the code as `*.test.ts`.
   - Test `commands.ts` by mocking `./stompService` and decoding the bytes passed to `publishManagerCommand` (see `commands.test.ts`). Test stores directly with `getState()`.
   - Add tests for new commands and store logic.
-- `npm run proto:generate`: regenerates `src/generated/` from `src/proto/*.proto` (needs `protoc`). Never hand-edit `src/generated/`.
+- `npm run proto:sync [-- <ref>]`: downloads `protobuf_nspanel.proto` and `protobuf_nspanel_entity.proto` from NSPanelManager `docker/protobuf/` at `devel` (or `<ref>`), then regenerates.
+  - The upstream commit is recorded in `src/proto/UPSTREAM`.
+  - Never hand-edit `src/proto/` or `src/generated/`. Sync them instead.
+- `npm run proto:generate`: regenerates `src/generated/` from `src/proto/*.proto` (needs `protoc` 3.19 and ts-proto).
 
 ## Architecture
 ```
@@ -42,7 +47,7 @@ Imports only point one way: components → `commands` → `stompService` → sto
    | `room/<id>/state` | `NSPanelRoomStatus` | `useRoomsStore.rooms` |
    | `entity_pages/<id>/state` (entity pages) | `NSPanelRoomEntitiesPage` | `useEntityPagesStore` |
    | `entity_pages/<id>/state` (scene pages) | `NSPanelRoomEntitiesPage` | `useScenePagesStore` |
-   | each entity slot's `mqttStateTopic` (when set) | `NSPanelEntityState` (oneof) | `light` → `useLightsStore`, `thermostat` → `useThermostatsStore` |
+   | each entity slot's `mqttStateTopic` (when set) | `NSPanelEntityState` (oneof) | `storeEntityState`: `light`, `thermostat`, `mediaPlayer` and `cover` go to `useLightsStore`, `useThermostatsStore`, `useMediaPlayersStore` and `useCoversStore` |
 4. Outgoing commands live in `src/services/commands.ts`:
    - The low-level `send*` builders create the `NSPanelMQTTManagerCommand` (protobuf, the `oneof CommandData`).
    - `sendNspanelMqttManagerCommand` adds `nspanelId` and encodes the command.

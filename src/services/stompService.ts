@@ -4,8 +4,10 @@ import { convertProtbuf } from "@/services/protoService";
 import {
   useConfigStore,
   useConnectionStore,
+  useCoversStore,
   useEntityPagesStore,
   useLightsStore,
+  useMediaPlayersStore,
   useRoomsStore,
   useScenePagesStore,
   useThermostatsStore,
@@ -85,6 +87,20 @@ function stopRegisterRequestTimer() {
 //     console.log("Sent browser status ONLINE");
 //   }, interval);
 // }
+
+//Put an incoming entity state in the store for its type.
+//NSPanelEntityState is a oneof: exactly one of these is set.
+export function storeEntityState(entityData: NSPanelEntityState) {
+  if (entityData.light?.lightId) {
+    useLightsStore.getState().updateLight(entityData);
+  } else if (entityData.thermostat?.thermostatId) {
+    useThermostatsStore.getState().updateThermostat(entityData);
+  } else if (entityData.mediaPlayer?.mediaPlayerId) {
+    useMediaPlayersStore.getState().updateMediaPlayer(entityData);
+  } else if (entityData.cover?.coverId) {
+    useCoversStore.getState().updateCover(entityData);
+  }
+}
 
 export const stompService = {
   //Initialize the connection
@@ -199,6 +215,8 @@ export const stompService = {
     useEntityPagesStore.getState().resetEntityPages();
     useLightsStore.getState().resetLights();
     useThermostatsStore.getState().resetThermostats();
+    useMediaPlayersStore.getState().resetMediaPlayers();
+    useCoversStore.getState().resetCovers();
     useScenePagesStore.getState().resetScenePages();
   },
 
@@ -411,12 +429,7 @@ export const stompService = {
         message,
         "NSPanelEntityState",
       );
-      //NSPanelEntityState is a oneof: exactly one of these is set.
-      if (entityData?.light?.lightId) {
-        useLightsStore.getState().updateLight(entityData);
-      } else if (entityData?.thermostat?.thermostatId) {
-        useThermostatsStore.getState().updateThermostat(entityData);
-      }
+      if (entityData) storeEntityState(entityData);
     });
     subscriptions.entities[mqttTopic] = sub;
   },
