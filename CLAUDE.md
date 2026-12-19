@@ -24,7 +24,11 @@ manager (MQTT) ⇄ STOMP websocket ⇄ stompService ─▶ Zustand stores ─▶
 Imports only point one way: components → `commands` → `stompService` → stores. **Stores never import services.** This keeps the code free of import cycles.
 
 ### Connection flow (`src/services/stompService.ts`)
-1. Connect to `ws://<host>/websocket/stomp`. On connect, subscribe to `mqtt/nspanel/<virtualMac>/command` and send a JSON `register_request` to `mqtt/nspanel/mqttmanager/command` every 5 s.
+0. `useConnectionStore.status` tracks the flow: `connecting` (socket closed, stompjs retries every 5 s), then `registering` (socket open, waiting for accept and config), then `ready` (config received).
+   - `App` renders a `<Navigate>` to the loading page whenever the status isn't `ready`.
+   - `LoadingPage` redirects to the main page once the status is `ready`.
+   - On socket close, subscriptions, timers and the config are cleared and the status goes back to `connecting`.
+1. Connect to `ws(s)://<host>/websocket/stomp` (`wss` when the page is served over https). On connect, subscribe to `mqtt/nspanel/<virtualMac>/command` and send a JSON `register_request` to `mqtt/nspanel/mqttmanager/command` every 5 s.
 2. The register accept (base64 JSON) gives `address` (the manager address) and `config_topic`. Stop the register timer, publish status `online`, and subscribe to the config.
 3. **`NSPanelConfig`**: on every new config, `newConfigCleanUp()` drops the dependent subscriptions and resets the stores. Then subscribe to:
    | Topic (prefixed `mqtt/nspanel/mqttmanager_<addr>/`) | Message | Store |
@@ -51,7 +55,7 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
 - In components, select narrowly (`useStore((s) => s.x)`). Outside React, use `useStore.getState()`.
 
 ### Pages and routes (`src/router.tsx`, base `/webapp`)
-- `/webapp`: LoadingPage. It waits for the config, then goes to the main page.
+- `/webapp`: LoadingPage. It shows the connection status, then goes to the main page once the status is `ready`.
 - `mainpage`: ceiling and table toggles (long press = lock the sliders to that light type), brightness and kelvin sliders, room and all-lights mode, room selector (long press = list).
 - `roompage`: the entity pages for the current room (4, 8 or 12 slots). Previous and next wrap into the neighbouring rooms.
 - `lightpage/:id`: brightness, kelvin or saturation, hue.

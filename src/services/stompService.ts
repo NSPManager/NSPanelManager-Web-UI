@@ -3,12 +3,12 @@ import { convertProtbuf } from "@/services/protoService";
 
 import {
   useConfigStore,
+  useConnectionStore,
   useEntityPagesStore,
   useLightsStore,
   useRoomsStore,
   useScenePagesStore,
   useThermostatsStore,
-  useUIStore,
 } from "@/stores";
 import {
   NSPanelConfig,
@@ -93,22 +93,29 @@ export const stompService = {
 
     client = new Client({
       webSocketFactory: () => {
-        return new WebSocket(`ws://${window.location.host}/websocket/stomp`);
+        //Page served over https needs a secure websocket (wss), otherwise the browser blocks it.
+        const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+        return new WebSocket(
+          `${protocol}://${window.location.host}/websocket/stomp`,
+        );
       },
       reconnectDelay: 5000,
       onConnect: () => {
         console.log("STOMP Connected");
+        useConnectionStore.getState().setStatus("registering");
         stompService.subscribeToRegisterAccept();
         stompService.sendRegisterRequest();
         startRegisterRequestTimer();
         // startStatusOnlineTimer();
       },
+      //Fires on every close, including failed reconnect attempts. stompjs
+      //reconnects by itself after reconnectDelay; onConnect then registers again.
       onWebSocketClose: () => {
         stompService.cleanup();
         stompService.cleanUpTimers();
-        //TODO feels like this can be done better. Quick solution to make it work for release.
         useConfigStore.setState({ config: null, isLoaded: false });
-        useUIStore.setState({ redirectTo: "/webapp/" });
+        //App sends the user back to the loading page when status isn't "ready".
+        useConnectionStore.getState().setStatus("connecting");
       },
       onStompError: (frame) => {
         console.error("Broker reported error: " + frame.headers["message"]);
@@ -245,6 +252,7 @@ export const stompService = {
       if (configData && configData.roomInfos) {
         stompService.newConfigCleanUp();
         useConfigStore.getState().setConfig(configData);
+        useConnectionStore.getState().setStatus("ready");
 
         console.log(
           "Starting subscriptions to weather, global room, rooms, entityPages and ScenePages",

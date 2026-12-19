@@ -2,13 +2,21 @@
 import { useEffect } from "react";
 import { stompService } from "@/services/stompService";
 import { useScreenOrientation } from "./hooks";
-import { Outlet, useNavigate } from "react-router-dom";
-import { useConfigStore, useIdleStore, useUIStore } from "./stores";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import {
+  useConfigStore,
+  useConnectionStore,
+  useIdleStore,
+  useUIStore,
+} from "./stores";
 import { NSPanelConfig_NSPanelScreensaverMode } from "./generated/src/proto/protobuf_nspanel";
 
 function App() {
   const navigate = useNavigate();
-  const { redirectTo, setRedirectTo } = useUIStore();
+  const location = useLocation();
+  const connectionStatus = useConnectionStore((state) => state.status);
+  const isOnLoadingPage =
+    location.pathname === "/webapp" || location.pathname === "/webapp/";
   const screenSaverMode = useConfigStore(
     (state) => state.config?.screensaverMode,
   );
@@ -33,14 +41,6 @@ function App() {
       resetIdleTimer(handleIdleTimeout);
     }
   }, [screensaverActivationTimeout]);
-
-  useEffect(() => {
-    if (redirectTo) {
-      console.log("redirecting to", redirectTo);
-      navigate(redirectTo);
-      setRedirectTo(null);
-    }
-  }, [redirectTo]);
 
   useScreenOrientation();
 
@@ -76,7 +76,14 @@ function App() {
           background: "linear-gradient(to top, #5c7852, #9fa0a8)",
         }}
       />
-      <Outlet />
+      {/* Only the loading page may render without a ready connection. Anything
+          else (connection lost, or a deep link opened before config arrived)
+          goes back to it; LoadingPage moves on once status is "ready". */}
+      {connectionStatus === "ready" || isOnLoadingPage ? (
+        <Outlet />
+      ) : (
+        <Navigate to="/webapp/" replace />
+      )}
     </div>
   );
 }

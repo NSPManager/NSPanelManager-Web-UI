@@ -6,3 +6,4 @@ export { useScenePagesStore } from "./useScenePagesStore";
 export { useUIStore } from "./useUIStore";
 export { useIdleStore } from "./useIdleStore";
 export { useThermostatsStore } from "./useThermostatsStore";
+export { useConnectionStore } from "./useConnectionStore";
