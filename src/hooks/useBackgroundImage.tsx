@@ -5,6 +5,12 @@ import office from "@/assets/images/backgrounds/office.jpg";
 import screensaver from "@/assets/images/backgrounds/screensaver.jpg";
 import bg from "@/assets/images/jeremy-bishop-G9i_plbfDgk-unsplash.jpg"; // or url(/webapp/background.jpg) if it's in public/
 
+//On/off switch for per-room background photos. Off for now: the photos and
+//room ids below are test data that don't match the owner's rooms. With it off,
+//every page (in dev and in the built app) uses the default background `bg`.
+//Future: let the user pick photos per room instead of hard-coding ids.
+const ROOM_BACKGROUNDS_ENABLED = false;
+
 const ROOM_IMAGES: Record<string, string> = {
   2: kitchen,
   3: livingroom,
@@ -25,6 +31,7 @@ function useBackgroundImage() {
   const [lastImage, setLastImage] = useState<string>(bg);
 
   useEffect(() => {
+    if (!ROOM_BACKGROUNDS_ENABLED) return; // nothing to preload
     Object.values(ROOM_IMAGES).forEach((url) => {
       const img = new Image();
       img.src = url;
@@ -44,7 +51,7 @@ function useBackgroundImage() {
   //Remember it (adjusted during render, guarded so it only sets on a change)
   if (wanted !== null && wanted !== lastImage) setLastImage(wanted);
 
-  if (!import.meta.env.DEV) return bg;
+  if (!ROOM_BACKGROUNDS_ENABLED) return bg;
   return wanted ?? lastImage;
 }
 

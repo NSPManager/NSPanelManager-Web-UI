@@ -86,7 +86,10 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
 - `routes.tsx` must not import `App`, and `Screen` isn't in the components barrel; both rules avoid import cycles.
 
 ### Background (`src/components/Background.tsx`)
-- `CrossfadeImage` shows a photo per room from `useBackgroundImage`. For now the room photos are only used in dev, and the room ids are hard-coded.
+- `CrossfadeImage` shows the photo from `useBackgroundImage`.
+  - Per-room photos are switched **off** (`ROOM_BACKGROUNDS_ENABLED = false`), because the test photos and hard-coded room ids don't match the owner's rooms.
+  - With them off, every page uses the default photo (Jeremy Bishop, Unsplash).
+  - Proper per-room backgrounds, chosen by the user, are planned for later.
 - `RoomGlow` adds a tint that follows the room's brightness and colour temperature.
 - A vignette and a noise layer go on top.
 
