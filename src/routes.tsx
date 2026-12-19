@@ -7,6 +7,7 @@ import {
   RoomPage,
   ScenesPage,
   ScreenSaverPage,
+  ThermostatPage,
 } from "./pages";
 
 //The app's pages. Used by router.tsx and by Screen (SwipeStack renders a page
@@ -18,6 +19,7 @@ export const pageRoutes: RouteObject[] = [
   { path: "roompage", element: <RoomPage /> },
   { path: "scenespage", element: <ScenesPage /> },
   { path: "lightpage/:id", element: <LightPage /> },
+  { path: "thermostatpage/:id", element: <ThermostatPage /> },
   { path: "screensaver", element: <ScreenSaverPage /> },
   { path: "dropdown", element: <DropDownPage /> },
 ];

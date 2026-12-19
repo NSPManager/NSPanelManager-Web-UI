@@ -3,7 +3,9 @@ import {
   type NSPanelRoomEntitiesPage_EntitySlot,
 } from "@/generated/src/proto/protobuf_nspanel";
 import { sendToggleEntityFromEntitiesPage } from "@/services/commands";
-import { useEntityPagesStore } from "@/stores";
+import { useEntityPagesStore, useThermostatsStore } from "@/stores";
+import { formatTemperature } from "@/utils/thermostat";
+import { Thermometer } from "lucide-react";
 import { cardBg, cardBorderShadow } from "@/styles";
 import type { ReactNode } from "react";
 import {
@@ -36,7 +38,7 @@ const iconMap: Record<
     <BsToggleOn size={22} />
   ),
   [NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_THERMOSTAT]: (
-    <BsFillQuestionOctagonFill />
+    <Thermometer size={22} />
   ),
   [NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_MEDIA_PLAYER]: (
     <BsSpeakerFill size={22} />
@@ -83,6 +85,10 @@ function EntityGrid({ EntityPageId }: Props) {
         const entityType = entity?.type;
 
         const icon = entityType ? iconMap[entityType] : null;
+        //Thermostats have no on/off: tapping anywhere opens their page.
+        const isThermostat =
+          entityType ===
+          NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_THERMOSTAT;
 
         return (
           <div
@@ -96,6 +102,9 @@ function EntityGrid({ EntityPageId }: Props) {
                   NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_LIGHT
                 ) {
                   navigate(`/webapp/lightpage/${entity.id}`);
+                }
+                if (entity && isThermostat) {
+                  navigate(`/webapp/thermostatpage/${entity.id}`);
                 }
               }}
               className={`relative flex h-full ${cardBg} items-center ${totalEntities !== 4 ? "justify-start rounded-l-xl p-3" : "justify-center rounded-t-xl"} md:text-xl select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
@@ -118,13 +127,17 @@ function EntityGrid({ EntityPageId }: Props) {
             </div>
             <div
               onClick={() => {
-                if (entity && EntityPageId) {
+                if (entity && isThermostat) {
+                  navigate(`/webapp/thermostatpage/${entity.id}`);
+                } else if (entity && EntityPageId) {
                   sendToggleEntityFromEntitiesPage(EntityPageId, roomEntity);
                 }
               }}
               className={`flex h-full ${cardBg} justify-center items-center ${totalEntities !== 4 ? "rounded-r-xl" : "rounded-b-xl"} ${entity ? "cursor-pointer" : ""}`}
             >
-              {entity ? (
+              {entity && isThermostat ? (
+                <ThermostatSetpoint thermostatId={entity.id} />
+              ) : entity ? (
                 <div
                   className={`relative inline-flex h-6 w-10 md:h-7 md:w-12 rounded-full ${isOn ? "bg-[#ffc101] justify-end" : "bg-white/40 justify-start"}  p-1 transition-colors duration-200 ease-in-out select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400`}
                 >
@@ -142,4 +155,17 @@ function EntityGrid({ EntityPageId }: Props) {
     </div>
   );
 }
+//The setpoint shown in place of the on/off switch. Its own component so the
+//store hook isn't called inside EntityGrid's .map().
+function ThermostatSetpoint({ thermostatId }: { thermostatId: number }) {
+  const setpoint = useThermostatsStore(
+    (state) => state.thermostats[thermostatId]?.thermostat?.setTemperature,
+  );
+  return (
+    <span className="md:text-xl select-none">
+      {formatTemperature(setpoint)}
+    </span>
+  );
+}
+
 export default EntityGrid;

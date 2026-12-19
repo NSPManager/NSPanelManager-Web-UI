@@ -4,7 +4,7 @@ import { devtools } from "zustand/middleware";
 import type { NSPanelEntityState } from "@/generated/src/proto/protobuf_nspanel_entity";
 
 //Thermostat entity states, keyed by thermostatId. Same shape as useLightsStore.
-//Filled by stompService.subscribeToEntity; not used by any page yet.
+//Filled by stompService.storeEntityState; shown by ThermostatPage.
 
 interface ThermostatsState {
   thermostats: Record<string, NSPanelEntityState>;
