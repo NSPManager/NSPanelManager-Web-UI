@@ -63,20 +63,43 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
 - Records are keyed by `String(id)`.
 - In components, select narrowly (`useStore((s) => s.x)`). Outside React, use `useStore.getState()`.
 
-### Pages and routes (`src/router.tsx`, base `/webapp`)
+### Pages and routes (`src/routes.tsx`, base `/webapp`)
 - `/webapp`: LoadingPage. It shows the connection status, then goes to the main page once the status is `ready`.
 - `mainpage`: ceiling and table toggles (long press = lock the sliders to that light type), brightness and kelvin sliders, room and all-lights mode, room selector (long press = list).
-- `roompage`: the entity pages for the current room (4, 8 or 12 slots). Previous and next wrap into the neighbouring rooms.
+- `roompage`: a horizontal swipe carousel over *all* entity pages of all rooms in config order (`buildSequence`). Each page is an `EntityGrid` with 4, 8 or 12 slots.
+  - The position is `useConfigStore.currentRoomId` plus `currentEntityPageIndex`. Every room change must reset the index (see the tests).
 - `lightpage/:id`: brightness, kelvin or saturation, hue.
 - `screensaver`: weather or clock, according to `config.screensaverMode`.
+- `dropdown`: a placeholder, pulled down from the main page. It will hold entities later.
+
+### Swipe navigation (`src/components/SwipeStack.tsx`)
+- `App` renders `SwipeStack` instead of an `<Outlet>`. `SwipeStack` draws the current page and the page underneath it, each through `Screen`, which uses `useRoutes(pageRoutes, path)` to render any route by path.
+- **Swipe up** goes to the parent page:
+  - light page → room page → main page → screensaver.
+  - The parent pages are listed in `swipePages` and `parentPageOf`.
+- **Pull down** opens the page's `dropDownPage`. Only the main page has one.
+- Gestures use `motion/react` pan handlers:
+  - The axis is decided after 8 px.
+  - A drag swallows the following click (`onClickCapture`).
+- Put `data-no-swipe` on elements that need their own drags, such as sliders.
+- After a long press that navigates, call `useUIStore.lockPointerEvents()` (a 300 ms overlay), so the lifted finger doesn't click on the new page.
+- `routes.tsx` must not import `App`, and `Screen` isn't in the components barrel; both rules avoid import cycles.
+
+### Background (`src/components/Background.tsx`)
+- `CrossfadeImage` shows a photo per room from `useBackgroundImage`. For now the room photos are only used in dev, and the room ids are hard-coded.
+- `RoomGlow` adds a tint that follows the room's brightness and colour temperature.
+- A vignette and a noise layer go on top.
 
 ## Conventions
 - Import through the `@/` alias, which maps to `src/`. Folders re-export through `index.ts` barrels.
 - Use generated proto types and enums directly (for example `NSPanelRoomEntitiesPage_EntitySlot_EntityType`). Don't redefine them.
-- Styling: Tailwind utility classes. Cards are `rounded-xl bg-black/20`, and the accent colour is `#ffc101`. Layouts switch on `useUIStore.orientation` (`landscape`/`portrait`) and use `md:` for larger screens.
+- Styling: Tailwind utility classes.
+  - Use the shared class names in `src/styles/classNames.ts` (`card`, `cardBg`, `cardBorderShadow`) rather than repeating card styles.
+  - The accent colour is `#ffc101`. Layouts switch on `useUIStore.orientation` (`landscape`/`portrait`) and use `md:` for larger screens.
 - Long-press interactions use `useLongPress` and `useLongPressLock` from `src/hooks/`.
-  - A button nested inside a `useLongPress` element must stop `mousedown`, `mouseup`, `touchstart` and `touchend` propagation, not just `click` (see `isolateFromRowPress` in `RoomSelectorItem.tsx`).
-  - Otherwise the parent treats the tap as a press, and its `preventDefault()` on `touchend` kills the button's click on touch devices.
+  - `useLongPress` ignores presses that start on a nested `button`, `a` or `input` (`isFromInteractiveChild`). Buttons inside a long-press row therefore just use `onClick`.
+  - Don't bypass that check: the row's `preventDefault()` on `touchend` would kill the button's click on touch devices.
+  - Presses that move more than 8 px are cancelled, so they don't fight with swipes.
   - Always test touch interactions on a real phone or tablet: desktop mouse behaviour differs.
 - Follow the Rules of Hooks: no hooks inside conditions, ternaries or `.map()`. Extract a child component instead.
 - The build targets old Chromium and Safari (`chrome60`, `safari12`) for smart TVs.
