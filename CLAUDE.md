@@ -52,7 +52,7 @@ Imports only point one way: components → `commands` → `stompService` → sto
    - The low-level `send*` builders create the `NSPanelMQTTManagerCommand` (protobuf, the `oneof CommandData`).
    - `sendNspanelMqttManagerCommand` adds `nspanelId` and encodes the command.
    - `stompService.publishManagerCommand` publishes the bytes to `mqttmanager_<addr>/command`.
-   - UI-level actions (`toggleRoomLights`, `handleMainPageLightSlider`, `handleLightPageSlider`, `toggleLight`, `activateScene`, `saveScene`) read the stores with `getState()` and call the builders. Add new commands here.
+   - UI-level actions (`toggleRoomLights`, `handleMainPageLightSlider`, `handleLightPageSlider`, `toggleLight`, `activateScene`, `saveScene`, `setThermostatTemperature`, `setThermostatOption`) read the stores with `getState()` and call the builders. Add new commands here.
    - Activating a scene is the same `toggleEntityFromEntitiesPage` command as toggling an entity: the manager sees the slot holds a scene. Saving is `saveSceneCommand`.
 
 Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/services/protoService.ts`. Add new incoming message types to its `messageRegistry`.
@@ -75,13 +75,17 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
   - `SceneGrid`: tap a scene to activate it. Scenes with `canSaveScene` (NSPanelManager scenes) have a save button: hold it 3 s (`useHoldToConfirm`), then "Scene saved" shows in the header for 1 s.
 - `PageCarousel` (header with back, ◀ title ▶, and the swipeable pages) is shared by both carousels. The sequences come from `utils/pageSequence.ts` (`buildRoomSequence`, `buildGlobalSequence`, `findPosition`, `neighbours`).
 - `lightpage/:id`: brightness, kelvin or saturation, hue.
+- `thermostatpage/:id`: opened by tapping a thermostat on the room page (its card shows the setpoint).
+  - Setpoint −/+ by the manager's `stepSize` (`utils/thermostat.ts`). Sent 1 s after the last change, or when leaving the page; shown highlighted until the manager reports a new value.
+  - Options (`Mode`, `Fan`, `Presets`, `Swing`, `H Swing`, only those the thermostat has) are chips. `setThermostatOption` sends the option's `name` and the value's `value` (the manager matches them against its labels).
+  - The option icons in the state are Nextion font glyphs, so they aren't shown.
 - `screensaver`: weather or clock, according to `config.screensaverMode`.
 - `dropdown`: a placeholder, pulled down from the main page. It will hold entities later.
 
 ### Swipe navigation (`src/components/SwipeStack.tsx`)
 - `App` renders `SwipeStack` instead of an `<Outlet>`. `SwipeStack` draws the current page and the page underneath it, each through `Screen`, which uses `useRoutes(pageRoutes, path)` to render any route by path.
 - **Swipe up** goes to the parent page:
-  - light page → room page → main page → screensaver; scenes page → main page.
+  - light page / thermostat page → room page → main page → screensaver; scenes page → main page.
   - The parent pages are listed in `swipePages` and `parentPageOf`.
 - **Pull down** opens the page's `dropDownPage`. Only the main page has one.
 - Gestures use `motion/react` pan handlers:
