@@ -62,6 +62,9 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
 - Use generated proto types and enums directly (for example `NSPanelRoomEntitiesPage_EntitySlot_EntityType`). Don't redefine them.
 - Styling: Tailwind utility classes. Cards are `rounded-xl bg-black/20`, and the accent colour is `#ffc101`. Layouts switch on `useUIStore.orientation` (`landscape`/`portrait`) and use `md:` for larger screens.
 - Long-press interactions use `useLongPress` and `useLongPressLock` from `src/hooks/`.
+  - A button nested inside a `useLongPress` element must stop `mousedown`, `mouseup`, `touchstart` and `touchend` propagation, not just `click` (see `isolateFromRowPress` in `RoomSelectorItem.tsx`).
+  - Otherwise the parent treats the tap as a press, and its `preventDefault()` on `touchend` kills the button's click on touch devices.
+  - Always test touch interactions on a real phone or tablet: desktop mouse behaviour differs.
 - Follow the Rules of Hooks: no hooks inside conditions, ternaries or `.map()`. Extract a child component instead.
 - The build targets old Chromium and Safari (`chrome60`, `safari12`) for smart TVs.
 

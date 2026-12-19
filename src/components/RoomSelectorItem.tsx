@@ -31,6 +31,21 @@ function RoomSelectorItem({ roomId }: RoomSelectorItemProps) {
     },
   });
 
+  //The light buttons sit inside the row, which has long-press handlers on
+  //mouse/touch down AND up. Stop all of them at the button, otherwise:
+  // - mouse: the row sees a "short press", selects the room and closes the
+  //   dialog before the button's click fires.
+  // - touch: useLongPress calls preventDefault() on touchend, which tells the
+  //   browser not to turn the tap into a click at all.
+  const stopRowPress = (e: React.MouseEvent | React.TouchEvent) =>
+    e.stopPropagation();
+  const isolateFromRowPress = {
+    onMouseDown: stopRowPress,
+    onMouseUp: stopRowPress,
+    onTouchStart: stopRowPress,
+    onTouchEnd: stopRowPress,
+  };
+
   if (!room) return null; // Safety check
 
   return (
@@ -43,6 +58,7 @@ function RoomSelectorItem({ roomId }: RoomSelectorItemProps) {
       {room.name}
       <div className="flex h-full items-center gap-2">
         <button
+          {...isolateFromRowPress}
           onClick={(e) => {
             e.stopPropagation();
             toggleRoomLights(LightType.CEILING, roomId);
@@ -57,6 +73,7 @@ function RoomSelectorItem({ roomId }: RoomSelectorItemProps) {
           />
         </button>
         <button
+          {...isolateFromRowPress}
           onClick={(e) => {
             e.stopPropagation();
             toggleRoomLights(LightType.TABLE, roomId);
