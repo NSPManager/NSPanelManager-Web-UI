@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useConfigStore, useRoomsStore, useUIStore } from "@/stores";
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));

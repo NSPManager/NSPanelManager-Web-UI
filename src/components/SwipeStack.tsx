@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { animate, motion, useMotionValue, type PanInfo } from "framer-motion";
+import { animate, motion, useMotionValue, type PanInfo } from "motion/react";
 import Screen from "./Screen";
 import Background from "./Background";
 

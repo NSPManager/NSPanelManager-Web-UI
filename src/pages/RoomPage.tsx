@@ -8,7 +8,7 @@ import { useConfigStore, useEntityPagesStore, useUIStore } from "@/stores";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { animate, motion, useMotionValue, type PanInfo } from "framer-motion";
+import { animate, motion, useMotionValue, type PanInfo } from "motion/react";
 import { EntityGrid } from "@/components";
 import LoadingPage from "./LoadingPage";
 import { cardBg, cardBorderShadow } from "@/styles";
