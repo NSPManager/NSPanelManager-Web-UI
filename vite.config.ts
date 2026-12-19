@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -10,7 +11,7 @@ export default defineConfig(({ mode }) => {
   // See .env.example.
   const managerHost = loadEnv(mode, process.cwd()).VITE_MANAGER_HOST;
 
-  if (mode !== "production" && !managerHost) {
+  if (mode !== "production" && mode !== "test" && !managerHost) {
     console.warn(
       "\n⚠ VITE_MANAGER_HOST is not set: the dev server has no manager to connect to. See .env.example.\n",
     );
@@ -25,6 +26,10 @@ export default defineConfig(({ mode }) => {
       target: ["chrome60", "safari12"],
     },
     base: "/webapp/",
+    test: {
+      // jsdom gives tests browser globals (window, atob, localStorage)
+      environment: "jsdom",
+    },
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),

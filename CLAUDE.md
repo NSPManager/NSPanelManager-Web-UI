@@ -13,6 +13,10 @@ React 19, TypeScript, Vite 8, Tailwind v4, Zustand 5, Radix (dialog, slider), `@
   - `*.local` files are git-ignored. Never commit manager IPs.
 - `npm run build`: `tsc -b` followed by `vite build`.
 - `npm run lint`: ESLint, including `react-hooks` rules. Don't add new lint errors.
+- `npm test` runs Vitest in watch mode, and `npm run test:run` runs it once.
+  - Tests use jsdom and live next to the code as `*.test.ts`.
+  - Test `commands.ts` by mocking `./stompService` and decoding the bytes passed to `publishManagerCommand` (see `commands.test.ts`). Test stores directly with `getState()`.
+  - Add tests for new commands and store logic.
 - `npm run proto:generate`: regenerates `src/generated/` from `src/proto/*.proto` (needs `protoc`). Never hand-edit `src/generated/`.
 
 ## Architecture
