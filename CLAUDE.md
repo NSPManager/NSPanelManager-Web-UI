@@ -34,7 +34,7 @@ Imports only point one way: components → `commands` → `stompService` → sto
    | `room/<id>/state` | `NSPanelRoomStatus` | `useRoomsStore.rooms` |
    | `entity_pages/<id>/state` (entity pages) | `NSPanelRoomEntitiesPage` | `useEntityPagesStore` |
    | `entity_pages/<id>/state` (scene pages) | `NSPanelRoomEntitiesPage` | `useScenePagesStore` |
-   | each entity slot's `mqttStateTopic` | `NSPanelEntityState` | `useLightsStore` (lights only for now) |
+   | each entity slot's `mqttStateTopic` (when set) | `NSPanelEntityState` (oneof) | `light` → `useLightsStore`, `thermostat` → `useThermostatsStore` |
 4. Outgoing commands live in `src/services/commands.ts`:
    - The low-level `send*` builders create the `NSPanelMQTTManagerCommand` (protobuf, the `oneof CommandData`).
    - `sendNspanelMqttManagerCommand` adds `nspanelId` and encodes the command.

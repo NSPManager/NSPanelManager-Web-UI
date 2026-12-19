@@ -7,12 +7,12 @@ import {
   useLightsStore,
   useRoomsStore,
   useScenePagesStore,
+  useThermostatsStore,
   useUIStore,
 } from "@/stores";
 import {
   NSPanelConfig,
   NSPanelRoomEntitiesPage,
-  NSPanelRoomEntitiesPage_EntitySlot_EntityType,
   NSPanelRoomStatus,
   NSPanelWeatherUpdate,
 } from "@/generated/src/proto/protobuf_nspanel";
@@ -31,7 +31,7 @@ type SubLevel =
   | "globalRoom"
   | "rooms"
   | "entityPages"
-  | "lights"
+  | "entities"
   | "scenePages";
 
 const subscriptions: Record<SubLevel, Record<string, StompSubscription>> = {
@@ -41,7 +41,7 @@ const subscriptions: Record<SubLevel, Record<string, StompSubscription>> = {
   globalRoom: {},
   rooms: {},
   entityPages: {},
-  lights: {},
+  entities: {},
   scenePages: {},
 };
 
@@ -184,13 +184,14 @@ export const stompService = {
     stompService.cleanup("globalRoom");
     stompService.cleanup("rooms");
     stompService.cleanup("entityPages");
-    stompService.cleanup("lights");
+    stompService.cleanup("entities");
     stompService.cleanup("scenePages");
 
     useWeatherStore.getState().resetWeather();
     useRoomsStore.getState().resetRooms();
     useEntityPagesStore.getState().resetEntityPages();
     useLightsStore.getState().resetLights();
+    useThermostatsStore.getState().resetThermostats();
     useScenePagesStore.getState().resetScenePages();
   },
 
@@ -354,12 +355,11 @@ export const stompService = {
           useEntityPagesStore.getState().updateEntityPage(entityPageData);
           console.log("Subscribing to Entities");
 
+          //mqttStateTopic is only set for entities that can be controlled
+          //individually (lights, thermostats, ...). subscribeToEntity routes
+          //the state to the right store based on what the manager sends.
           for (const entity of entityPageData.entities) {
-            if (
-              entity.type ===
-                NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_LIGHT &&
-              entity.mqttStateTopic
-            ) {
+            if (entity.mqttStateTopic) {
               stompService.subscribeToEntity(entity.mqttStateTopic);
             }
           }
@@ -393,9 +393,9 @@ export const stompService = {
   },
 
   subscribeToEntity: (mqttTopic: string) => {
-    if (!client?.connected || subscriptions.lights[mqttTopic])
+    if (!client?.connected || subscriptions.entities[mqttTopic])
       return console.log(
-        "Client not connected or light subscription exist since before.",
+        "Client not connected or entity subscription exist since before.",
       );
 
     const sub = client.subscribe(`mqtt/${mqttTopic}`, (message) => {
@@ -403,11 +403,14 @@ export const stompService = {
         message,
         "NSPanelEntityState",
       );
+      //NSPanelEntityState is a oneof: exactly one of these is set.
       if (entityData?.light?.lightId) {
         useLightsStore.getState().updateLight(entityData);
+      } else if (entityData?.thermostat?.thermostatId) {
+        useThermostatsStore.getState().updateThermostat(entityData);
       }
     });
-    subscriptions.lights[mqttTopic] = sub;
+    subscriptions.entities[mqttTopic] = sub;
   },
 
   //Function used to remove subsciptions
