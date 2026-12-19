@@ -90,15 +90,14 @@ function EntityGrid({ EntityPageId }: Props) {
             className={`grid border ${cardBorderShadow} ${totalEntities !== 4 ? "grid-cols-[1fr_2px_70px] md:grid-cols-[1fr_2px_100px]" : "grid-rows-[1fr_2px_1fr]"} items-center rounded-xl`}
           >
             <button
-              onClick={() =>
-                // (useConfigStore.setState({ resetDefaultRoom: true }),
-                {
+              onClick={() => {
+                if (
                   entity?.type ===
                   NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_LIGHT
-                    ? navigate(`/webapp/lightpage/${entity?.id}`)
-                    : "";
+                ) {
+                  navigate(`/webapp/lightpage/${entity.id}`);
                 }
-              }
+              }}
               className={`relative flex h-full ${cardBg} items-center ${totalEntities !== 4 ? "justify-start rounded-l-xl p-3" : "justify-center rounded-t-xl"} md:text-xl select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
             >
               {entity?.name}
@@ -119,12 +118,9 @@ function EntityGrid({ EntityPageId }: Props) {
             </div>
             <div
               onClick={() => {
-                entity && EntityPageId
-                  ? sendToggleEntityFromEntitiesPage(
-                      EntityPageId,
-                      roomEntity,
-                    )
-                  : "";
+                if (entity && EntityPageId) {
+                  sendToggleEntityFromEntitiesPage(EntityPageId, roomEntity);
+                }
               }}
               className={`flex h-full ${cardBg} justify-center items-center ${totalEntities !== 4 ? "rounded-r-xl" : "rounded-b-xl"} ${entity ? "cursor-pointer" : ""}`}
             >

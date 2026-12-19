@@ -15,13 +15,14 @@ const ROOM_IMAGES: Record<string, string> = {
 const SCREENSAVER_IMAGE = screensaver;
 
 import { useConfigStore } from "@/stores";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 function useBackgroundImage() {
   const { pathname } = useLocation();
   const currentRoomId = useConfigStore((state) => state.currentRoomId);
-  const last = useRef<string>(bg);
+  //Last image shown, so a briefly missing room id doesn't flash the default.
+  const [lastImage, setLastImage] = useState<string>(bg);
 
   useEffect(() => {
     Object.values(ROOM_IMAGES).forEach((url) => {
@@ -32,17 +33,19 @@ function useBackgroundImage() {
     img.src = SCREENSAVER_IMAGE;
   }, []);
 
+  // a missing id means "no change yet" (null), not "go back to the default"
+  const wanted =
+    pathname === "/webapp/screensaver"
+      ? SCREENSAVER_IMAGE
+      : currentRoomId == null
+        ? null
+        : (ROOM_IMAGES[currentRoomId] ?? bg);
+
+  //Remember it (adjusted during render, guarded so it only sets on a change)
+  if (wanted !== null && wanted !== lastImage) setLastImage(wanted);
+
   if (!import.meta.env.DEV) return bg;
-
-  if (pathname === "/webapp/screensaver") {
-    last.current = screensaver;
-    return last.current;
-  }
-  // a missing id means "no change yet", not "go back to the default"
-  else if (currentRoomId == null) return last.current;
-
-  last.current = ROOM_IMAGES[currentRoomId] ?? bg;
-  return last.current;
+  return wanted ?? lastImage;
 }
 
 export default useBackgroundImage;

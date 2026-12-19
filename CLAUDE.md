@@ -14,7 +14,7 @@ React 19, TypeScript, Vite 8, Tailwind v4, Zustand 5, Radix (dialog, slider), `@
   - With several managers, keep one `.env.<name>.local` per manager and run `npm run dev -- --mode <name>`. The owner has `home` and `cabin`. See `.env.example`.
   - `*.local` files are git-ignored. Never commit manager IPs.
 - `npm run build`: `tsc -b` followed by `vite build`.
-- `npm run lint`: ESLint, including `react-hooks` rules. Don't add new lint errors.
+- `npm run lint`: ESLint, including `react-hooks` rules. **Lint is clean (0 problems). Keep it that way.**
 - `npm test` runs Vitest in watch mode, and `npm run test:run` runs it once.
   - Tests use jsdom and live next to the code as `*.test.ts`.
   - Test `commands.ts` by mocking `./stompService` and decoding the bytes passed to `publishManagerCommand` (see `commands.test.ts`). Test stores directly with `getState()`.
@@ -102,6 +102,13 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
   - Presses that move more than 8 px are cancelled, so they don't fight with swipes.
   - Always test touch interactions on a real phone or tablet: desktop mouse behaviour differs.
 - Follow the Rules of Hooks: no hooks inside conditions, ternaries or `.map()`. Extract a child component instead.
+- Don't copy props or store values into state with a `useEffect` (`react-hooks/set-state-in-effect`).
+  - To reset or follow state when a value changes, adjust it during render, guarded by a "last seen" state:
+    `if (value !== lastValue) { setLastValue(value); setX(...) }`
+  - Used in `Slider`, `LightPage`, `SwipeStack` and `useBackgroundImage`. See https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+- Never read or write `ref.current` during render; only in effects and event handlers.
+- Use `useEffectEvent` when an effect needs the latest values without re-running (see `App`'s idle timer).
+- Statements are statements: write `if (cond) doThing()`, not `cond ? doThing() : ""`.
 - The build targets old Chromium and Safari (`chrome60`, `safari12`) for smart TVs.
 
 ## Working with the owner

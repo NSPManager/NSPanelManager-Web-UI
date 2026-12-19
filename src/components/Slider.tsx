@@ -4,7 +4,7 @@ import {
 } from "@/services/commands";
 import { SliderType, type LightType } from "@/types";
 import * as RadixSlider from "@radix-ui/react-slider";
-import { useEffect, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 interface SliderProps {
   value: number;
@@ -25,11 +25,15 @@ function Slider({
   lockLightType,
   lightId,
 }: SliderProps) {
+  //Local value so the slider follows the finger while dragging. When a new
+  //value arrives from the manager, take it over (during render, not in an
+  //effect, so the old value is never drawn first).
   const [sliderValue, setSliderValue] = useState(value);
-
-  useEffect(() => {
+  const [lastPropValue, setLastPropValue] = useState(value);
+  if (value !== lastPropValue) {
+    setLastPropValue(value);
     setSliderValue(value);
-  }, [value]);
+  }
 
   return (
     <RadixSlider.Root
@@ -40,7 +44,7 @@ function Slider({
       value={[sliderValue]}
       onValueChange={(values) => {
         setSliderValue(values[0]);
-        lockLightType ? resetLockTimeout?.() : "";
+        if (lockLightType) resetLockTimeout?.();
       }}
       onValueCommit={(values) => {
         if (lightId) {

@@ -46,10 +46,19 @@ function SwipeStack() {
   const [open, setOpen] = useState(false);
   const axis = useRef<"x" | "y" | "blocked" | null>(null);
 
+  //New page: close the dropdown. React state is adjusted during render...
+  const [shownPathname, setShownPathname] = useState(pathname);
+  if (pathname !== shownPathname) {
+    setShownPathname(pathname);
+    setOpen(false);
+  }
+  //...and the motion values (outside React) are reset in a layout effect.
+  //dropY too, so a dropdown left open when navigating away isn't still open
+  //(with open=false) when coming back.
   useLayoutEffect(() => {
     pageY.jump(0); // like set(), but also stops any running animation
-    setOpen(false);
-  }, [pathname, pageY]);
+    dropY.jump(-H);
+  }, [pathname, pageY, dropY, H]);
 
   //   const onPanStart = (e: PointerEvent | MouseEvent | TouchEvent) => {
   //     const blocked = (e.target as HTMLElement).closest("[data-no-swipe]");

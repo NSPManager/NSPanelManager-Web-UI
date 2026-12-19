@@ -23,7 +23,7 @@ import { useLightsStore, useUIStore } from "@/stores";
 import { cardBg, cardBorderShadow } from "@/styles";
 import { SliderType } from "@/types";
 import { ChevronLeft } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { IoSunny } from "react-icons/io5";
 import { TbDropletHalf2Filled } from "react-icons/tb";
 import { useNavigate, useParams } from "react-router-dom";
@@ -40,18 +40,20 @@ function LightPage() {
     lightId ? state.lights[lightId] : undefined,
   );
 
-  const [lightMode, setLightMode] = useState<"COLORTEMP" | "RGB">("COLORTEMP");
-
-  useEffect(() => {
-    const currentLightMode = light?.light?.currentLightMode;
-    if (currentLightMode !== undefined) {
-      setLightMode(
-        currentLightMode === NSPanelEntityState_Light_LightMode.RGB
-          ? "RGB"
-          : "COLORTEMP",
-      );
-    }
-  }, [light?.light?.currentLightMode]);
+  //Which sliders to show. The user can switch with the button; when the light
+  //reports a new mode, follow it (adjusted during render, not in an effect).
+  const currentLightMode = light?.light?.currentLightMode;
+  const toPageMode = (mode: NSPanelEntityState_Light_LightMode | undefined) =>
+    mode === NSPanelEntityState_Light_LightMode.RGB ? "RGB" : "COLORTEMP";
+  const [lightMode, setLightMode] = useState<"COLORTEMP" | "RGB">(
+    toPageMode(currentLightMode),
+  );
+  const [lastLightMode, setLastLightMode] = useState(currentLightMode);
+  if (currentLightMode !== lastLightMode) {
+    setLastLightMode(currentLightMode);
+    if (currentLightMode !== undefined)
+      setLightMode(toPageMode(currentLightMode));
+  }
 
   if (!light || !lightId) {
     return (

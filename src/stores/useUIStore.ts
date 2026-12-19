@@ -32,11 +32,15 @@ export const useUIStore = create<UIState>()(
           300,
         );
       },
-      toggleMainPageMode: () => {
-        get().mainPageMode === "roomLights"
-          ? set({ mainPageMode: "allLights" })
-          : set({ mainPageMode: "roomLights" });
-      },
+      toggleMainPageMode: () =>
+        set(
+          {
+            mainPageMode:
+              get().mainPageMode === "roomLights" ? "allLights" : "roomLights",
+          },
+          false,
+          "toggleMainPageMode",
+        ),
       setMainPageMode: (mode) =>
         set({ mainPageMode: mode }, false, "setMainPageMode"),
       resetMainPagemode: () =>

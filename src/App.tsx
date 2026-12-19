@@ -1,5 +1,5 @@
 // App.tsx
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { stompService } from "@/services/stompService";
 import { useScreenOrientation } from "./hooks";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -38,9 +38,14 @@ function App() {
     };
   }, []);
 
+  //Effect Event: always uses the latest handleIdleTimeout, but changing it
+  //doesn't re-run the effect. Only a new timeout setting restarts the timer.
+  const startIdleTimer = useEffectEvent(() =>
+    resetIdleTimer(handleIdleTimeout),
+  );
   useEffect(() => {
     if (screensaverActivationTimeout) {
-      resetIdleTimer(handleIdleTimeout);
+      startIdleTimer();
     }
   }, [screensaverActivationTimeout]);
 
@@ -57,11 +62,8 @@ function App() {
       useConfigStore.getState().config?.screensaverActivationTimeout !== 0
     ) {
       navigate("/webapp/screensaver");
-    } else {
-      if (currentPath === "/webapp" || currentPath === "/webapp/") {
-      } else {
-        navigate("/webapp/");
-      }
+    } else if (currentPath !== "/webapp" && currentPath !== "/webapp/") {
+      navigate("/webapp/");
     }
   }
 
