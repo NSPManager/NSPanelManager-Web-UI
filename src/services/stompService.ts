@@ -9,13 +9,8 @@ import {
   useScenePagesStore,
   useUIStore,
 } from "@/stores";
-import type { LightType } from "@/types";
 import {
   NSPanelConfig,
-  NSPanelMQTTManagerCommand,
-  NSPanelMQTTManagerCommand_FirstPageTurnLightOn,
-  NSPanelMQTTManagerCommand_LightCommand,
-  NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage,
   NSPanelRoomEntitiesPage,
   NSPanelRoomEntitiesPage_EntitySlot_EntityType,
   NSPanelRoomStatus,
@@ -28,9 +23,6 @@ import { useWeatherStore } from "@/stores/useWeatherStore";
 //All topics using it are subscribed after that, so no default is needed.
 //(Which manager the dev server connects to is set in vite.config.ts via VITE_MANAGER_HOST.)
 let MANAGER_ADDRESS = "";
-
-// type CommandType = keyof Omit<NSPanelMQTTManagerCommand, "nspanelId">;
-type ManagerCommandPayload = Omit<NSPanelMQTTManagerCommand, "nspanelId">;
 
 type SubLevel =
   | "registerAccept"
@@ -52,13 +44,6 @@ const subscriptions: Record<SubLevel, Record<string, StompSubscription>> = {
   lights: {},
   scenePages: {},
 };
-
-export interface LightCommandOptions {
-  brightness?: number;
-  colorTemp?: number;
-  rgb?: number;
-  saturation?: number;
-}
 
 let client: Client | null = null;
 
@@ -457,69 +442,13 @@ export const stompService = {
     console.log("Timers stopped and removed");
   },
 
-  sendMainPageLightCommand(
-    type: LightType,
-    options: LightCommandOptions,
-    roomId: number,
-  ) {
-    const { brightness, colorTemp } = options;
-    const command: NSPanelMQTTManagerCommand_FirstPageTurnLightOn = {
-      affectLights: type, // 1 for Table, 2 for Ceiling
-      selectedRoom: roomId,
-      global: useUIStore.getState().mainPageMode === "allLights",
-      hasBrightnessValue: brightness !== undefined,
-      hasKelvinValue: colorTemp !== undefined,
-      brightnessSliderValue: brightness ?? 0,
-      kelvinSliderValue: colorTemp ?? 0,
-    };
-    stompService.sendNspanelMqttManagerCommand({ firstPageTurnOn: command });
-  },
-
-  sendLightCommand(options: LightCommandOptions, lightId: number) {
-    const { brightness, colorTemp, rgb, saturation } = options;
-    const command: NSPanelMQTTManagerCommand_LightCommand = {
-      lightIds: [lightId],
-      brightness: brightness ?? 0,
-      colorTemperature: colorTemp ?? 0,
-      hue: rgb ?? 0,
-      saturation: saturation ?? 0,
-      hasBrightness: brightness !== undefined,
-      hasColorTemperature: colorTemp !== undefined,
-      hasHue: rgb !== undefined,
-      hasSaturation: saturation !== undefined,
-    };
-    stompService.sendNspanelMqttManagerCommand({ lightCommand: command });
-  },
-
-  //ToggleEntityFromEntitiesPage
-  sendToggleEntityFromEntitiesPage(entityPageId: number, entitySlot: number) {
-    const command: NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage = {
-      entityPageId,
-      entitySlot,
-    };
-    stompService.sendNspanelMqttManagerCommand({
-      toggleEntityFromEntitiesPage: command,
-    });
-  },
-
-  sendNspanelMqttManagerCommand(commandPayload: ManagerCommandPayload) {
-    const nspanelId = useConfigStore.getState().config?.nspanelId;
-
-    if (!nspanelId) return;
-
-    const payload: NSPanelMQTTManagerCommand = {
-      nspanelId: nspanelId,
-      ...commandPayload,
-    };
-
-    const buffer = NSPanelMQTTManagerCommand.encode(payload).finish();
-
-    // 3. Publish
+  //Raw transport for NSPanelMQTTManagerCommand. Building and encoding the
+  //command happens in commands.ts; this only knows where to send it.
+  publishManagerCommand(binaryBody: Uint8Array) {
     if (!client?.connected) return;
-    console.log("Sending to manager: ", payload);
     client.publish({
       destination: `mqtt/nspanel/mqttmanager_${MANAGER_ADDRESS}/command`,
-      binaryBody: buffer,
+      binaryBody,
     });
   },
 };

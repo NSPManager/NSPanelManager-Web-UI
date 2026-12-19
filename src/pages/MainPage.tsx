@@ -1,5 +1,6 @@
 import { ChevronDown, SlidersVertical } from "lucide-react";
 import { useConfigStore, useRoomsStore, useUIStore } from "@/stores";
+import { toggleRoomLights } from "@/services/commands";
 import {
   CeilingLightIcon,
   ColorTempIcon,
@@ -32,7 +33,6 @@ function MainPage() {
   const orientation = useUIStore((state) => state.orientation);
   const sliderOrientation =
     orientation === "landscape" ? "vertical" : "horizontal";
-  const handleLightToggle = useRoomsStore.getState().handleLightToggle;
   const nextRoom = useConfigStore.getState().nextRoom;
   const toggleMainPageMode = useUIStore.getState().toggleMainPageMode;
 
@@ -44,7 +44,7 @@ function MainPage() {
         clearAllLocks();
         return;
       }
-      handleLightToggle(LightType.TABLE);
+      toggleRoomLights(LightType.TABLE);
     },
     onLongPress: () => {
       if (tableLock.isLockActive) {
@@ -64,7 +64,7 @@ function MainPage() {
         clearAllLocks();
         return;
       }
-      handleLightToggle(LightType.CEILING);
+      toggleRoomLights(LightType.CEILING);
     },
     onLongPress: () => {
       if (ceilingLock.isLockActive) {

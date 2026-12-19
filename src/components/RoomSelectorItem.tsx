@@ -1,5 +1,6 @@
 import { useLongPress } from "@/hooks/useLongPress";
 import { useConfigStore, useRoomsStore, useUIStore } from "@/stores";
+import { toggleRoomLights } from "@/services/commands";
 import { LightType } from "@/types";
 import { useNavigate } from "react-router-dom";
 import CeilingLightIcon from "./CeilingLightIcon";
@@ -17,7 +18,6 @@ function RoomSelectorItem({ roomId }: RoomSelectorItemProps) {
   const setCurrentRoom = useConfigStore((state) => state.setCurrentRoom);
   const isActive = useConfigStore((state) => state.currentRoomId === roomId);
   const room = useRoomsStore((state) => state.rooms[roomId]);
-  const handleLightToggle = useRoomsStore.getState().handleLightToggle;
 
   const selectRoomButtonHandlers = useLongPress({
     onShortPress: () => {
@@ -45,7 +45,7 @@ function RoomSelectorItem({ roomId }: RoomSelectorItemProps) {
         <button
           onClick={(e) => {
             e.stopPropagation();
-            handleLightToggle(LightType.CEILING, roomId);
+            toggleRoomLights(LightType.CEILING, roomId);
           }}
           className={`flex h-full aspect-square rounded-md p-2 items-center justify-center cursor-pointer  border-1 border-white/30 ${
             isActive ? "bg-[#5c7852] hover:bg-[#5c7852]/90" : "hover:bg-white/10"
@@ -59,7 +59,7 @@ function RoomSelectorItem({ roomId }: RoomSelectorItemProps) {
         <button
           onClick={(e) => {
             e.stopPropagation();
-            handleLightToggle(LightType.TABLE, roomId);
+            toggleRoomLights(LightType.TABLE, roomId);
           }}
           className={`flex h-full aspect-square rounded-md p-2 items-center justify-center cursor-pointer  border-1 border-white/30 ${
             isActive ? "bg-[#5c7852] hover:bg-[#5c7852]/90" : "hover:bg-white/10"

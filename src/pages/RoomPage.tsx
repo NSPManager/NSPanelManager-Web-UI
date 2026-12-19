@@ -2,7 +2,7 @@ import {
   NSPanelRoomEntitiesPage_EntitySlot,
   NSPanelRoomEntitiesPage_EntitySlot_EntityType,
 } from "@/generated/src/proto/protobuf_nspanel";
-import { stompService } from "@/services/stompService";
+import { sendToggleEntityFromEntitiesPage } from "@/services/commands";
 import {
   useConfigStore,
   useEntityPagesStore,
@@ -200,7 +200,7 @@ function RoomPage() {
               <div
                 onClick={() => {
                   entity && activeEntityPageId
-                    ? stompService.sendToggleEntityFromEntitiesPage(
+                    ? sendToggleEntityFromEntitiesPage(
                         activeEntityPageId,
                         roomEntity,
                       )

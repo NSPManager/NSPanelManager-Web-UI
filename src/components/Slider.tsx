@@ -1,4 +1,7 @@
-import { useLightsStore, useRoomsStore } from "@/stores";
+import {
+  handleLightPageSlider,
+  handleMainPageLightSlider,
+} from "@/services/commands";
 import { SliderType, type LightType } from "@/types";
 import * as RadixSlider from "@radix-ui/react-slider";
 import { useEffect, useState, type JSX } from "react";
@@ -41,13 +44,9 @@ function Slider({
       }}
       onValueCommit={(values) => {
         if (lightId) {
-          useLightsStore
-            .getState()
-            .handleLightPageSlider(lightId, sliderType, values[0]);
+          handleLightPageSlider(lightId, sliderType, values[0]);
         } else {
-          useRoomsStore
-            .getState()
-            .handleMainPageLightSlider(values[0], sliderType, lockLightType);
+          handleMainPageLightSlider(values[0], sliderType, lockLightType);
         }
       }}
       className="relative flex flex-col items-center justify-start select-none touch-none w-full h-full"

@@ -1,0 +1,209 @@
+//Everything the web panel *sends* to the manager lives here.
+//
+//Dependency direction (no cycles):
+//  pages/components ──▶ commands ──▶ stompService ──▶ stores
+//                          └─────────────(reads)───────▶ stores
+//Stores only hold data; they never import services.
+
+import { stompService } from "@/services/stompService";
+import {
+  useConfigStore,
+  useLightsStore,
+  useRoomsStore,
+  useUIStore,
+} from "@/stores";
+import { LightType, SliderType } from "@/types";
+import {
+  NSPanelMQTTManagerCommand,
+  type NSPanelMQTTManagerCommand_FirstPageTurnLightOn,
+  type NSPanelMQTTManagerCommand_LightCommand,
+  type NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage,
+} from "@/generated/src/proto/protobuf_nspanel";
+
+export interface LightCommandOptions {
+  brightness?: number;
+  colorTemp?: number;
+  rgb?: number;
+  saturation?: number;
+}
+
+type ManagerCommandPayload = Omit<NSPanelMQTTManagerCommand, "nspanelId">;
+
+// ─── Low level: build and send protobuf commands ───────────────────────────
+
+//Adds our nspanelId, encodes to protobuf and hands the bytes to the transport.
+export function sendNspanelMqttManagerCommand(
+  commandPayload: ManagerCommandPayload,
+) {
+  const nspanelId = useConfigStore.getState().config?.nspanelId;
+  if (!nspanelId) return;
+
+  const payload: NSPanelMQTTManagerCommand = {
+    nspanelId: nspanelId,
+    ...commandPayload,
+  };
+
+  console.log("Sending to manager: ", payload);
+  stompService.publishManagerCommand(
+    NSPanelMQTTManagerCommand.encode(payload).finish(),
+  );
+}
+
+export function sendMainPageLightCommand(
+  type: LightType,
+  options: LightCommandOptions,
+  roomId: number,
+) {
+  const { brightness, colorTemp } = options;
+  const command: NSPanelMQTTManagerCommand_FirstPageTurnLightOn = {
+    affectLights: type, // 1 for Table, 2 for Ceiling
+    selectedRoom: roomId,
+    global: useUIStore.getState().mainPageMode === "allLights",
+    hasBrightnessValue: brightness !== undefined,
+    hasKelvinValue: colorTemp !== undefined,
+    brightnessSliderValue: brightness ?? 0,
+    kelvinSliderValue: colorTemp ?? 0,
+  };
+  sendNspanelMqttManagerCommand({ firstPageTurnOn: command });
+}
+
+export function sendLightCommand(options: LightCommandOptions, lightId: number) {
+  const { brightness, colorTemp, rgb, saturation } = options;
+  const command: NSPanelMQTTManagerCommand_LightCommand = {
+    lightIds: [lightId],
+    brightness: brightness ?? 0,
+    colorTemperature: colorTemp ?? 0,
+    hue: rgb ?? 0,
+    saturation: saturation ?? 0,
+    hasBrightness: brightness !== undefined,
+    hasColorTemperature: colorTemp !== undefined,
+    hasHue: rgb !== undefined,
+    hasSaturation: saturation !== undefined,
+  };
+  sendNspanelMqttManagerCommand({ lightCommand: command });
+}
+
+export function sendToggleEntityFromEntitiesPage(
+  entityPageId: number,
+  entitySlot: number,
+) {
+  const command: NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage = {
+    entityPageId,
+    entitySlot,
+  };
+  sendNspanelMqttManagerCommand({ toggleEntityFromEntitiesPage: command });
+}
+
+// ─── Main page / room selector (moved from useRoomsStore) ──────────────────
+
+//Toggle ceiling or table lights.
+//roomId is used when calling from the roomSelector. Not from main page.
+export function toggleRoomLights(lightType: LightType, roomId?: string) {
+  const { config, currentRoomId } = useConfigStore.getState();
+  const { rooms, globalRoom } = useRoomsStore.getState();
+  const mainPageMode = useUIStore.getState().mainPageMode;
+
+  const activeData = roomId
+    ? rooms[roomId]
+    : mainPageMode === "allLights"
+      ? globalRoom
+      : currentRoomId !== null
+        ? rooms[currentRoomId]
+        : null;
+  if (!activeData || !config?.defaultLightBrightess || !config?.nspanelId)
+    return;
+
+  const isCurrentlyOn =
+    lightType === LightType.TABLE
+      ? activeData.numTableLightsOn > 0
+      : activeData.numCeilingLightsOn > 0;
+
+  const otherLightTypeDimLevel =
+    lightType === LightType.TABLE
+      ? activeData.ceilingLightsDimLevel
+      : activeData.tableLightsDimLevel;
+
+  const brightness = isCurrentlyOn
+    ? 0
+    : otherLightTypeDimLevel
+      ? otherLightTypeDimLevel
+      : config.defaultLightBrightess;
+
+  sendMainPageLightCommand(
+    lightType,
+    { brightness: brightness },
+    roomId ? Number(roomId) : Number(currentRoomId),
+  );
+}
+
+export function handleMainPageLightSlider(
+  value: number,
+  sliderType: SliderType,
+  lockLightType?: typeof LightType.CEILING | typeof LightType.TABLE,
+) {
+  const { config, currentRoomId } = useConfigStore.getState();
+  const { rooms, globalRoom } = useRoomsStore.getState();
+  const mainPageMode = useUIStore.getState().mainPageMode;
+
+  const activeData =
+    mainPageMode === "allLights"
+      ? globalRoom
+      : currentRoomId !== null
+        ? rooms[currentRoomId]
+        : null;
+  if (!activeData || !config?.nspanelId) return;
+
+  const isCeilingOn = activeData.numCeilingLightsOn > 0;
+  const isTableOn = activeData.numTableLightsOn > 0;
+
+  let lightType: LightType;
+  if (lockLightType) {
+    lightType = lockLightType;
+  } else {
+    const key = `${isCeilingOn}-${isTableOn}`;
+
+    const typeMap: Record<string, LightType> = {
+      ["true-false"]: LightType.CEILING,
+      ["false-true"]: LightType.TABLE,
+      ["true-true"]: LightType.ALL,
+      ["false-false"]: LightType.ALL,
+    };
+    lightType = typeMap[key];
+  }
+  const options: LightCommandOptions = {};
+  if (sliderType === SliderType.BRIGHTNESS) {
+    options.brightness = value;
+  }
+  if (sliderType === SliderType.COLORTEMP) {
+    options.colorTemp = value;
+  }
+
+  sendMainPageLightCommand(lightType, options, Number(currentRoomId));
+}
+
+// ─── Light page (moved from useLightsStore) ────────────────────────────────
+
+export function handleLightPageSlider(
+  lightId: string,
+  sliderType: SliderType,
+  value: number,
+) {
+  const options: LightCommandOptions = {
+    brightness: sliderType === SliderType.BRIGHTNESS ? value : undefined,
+    colorTemp: sliderType === SliderType.COLORTEMP ? value : undefined,
+    rgb: sliderType === SliderType.RGB ? value : undefined,
+    saturation: sliderType === SliderType.SATURATION ? value : undefined,
+  };
+  sendLightCommand(options, Number(lightId));
+}
+
+export function toggleLight(lightId: string) {
+  //TODO check light type to know if to send defaultbrightness och average brightness. Probelm is currently there is no lightType on NSPanelEntityState_Light
+  const isOn = useLightsStore.getState().lights[lightId]?.light?.state;
+  const defaultLightBrightess =
+    useConfigStore.getState().config?.defaultLightBrightess;
+  sendLightCommand(
+    { brightness: isOn ? 0 : defaultLightBrightess },
+    Number(lightId),
+  );
+}

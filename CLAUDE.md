@@ -19,8 +19,9 @@ React 19, TypeScript, Vite 8, Tailwind v4, Zustand 5, Radix (dialog, slider), `@
 ```
 manager (MQTT) ⇄ STOMP websocket ⇄ stompService ─▶ Zustand stores ─▶ pages/components
                                        ▲                                   │
-                                       └──── commands (protobuf) ◀─────────┘
+                                       └──────── services/commands ◀───────┘
 ```
+Imports only point one way: components → `commands` → `stompService` → stores. **Stores never import services.** This keeps the code free of import cycles.
 
 ### Connection flow (`src/services/stompService.ts`)
 1. Connect to `ws://<host>/websocket/stomp`. On connect, subscribe to `mqtt/nspanel/<virtualMac>/command` and send a JSON `register_request` to `mqtt/nspanel/mqttmanager/command` every 5 s.
@@ -34,11 +35,16 @@ manager (MQTT) ⇄ STOMP websocket ⇄ stompService ─▶ Zustand stores ─▶
    | `entity_pages/<id>/state` (entity pages) | `NSPanelRoomEntitiesPage` | `useEntityPagesStore` |
    | `entity_pages/<id>/state` (scene pages) | `NSPanelRoomEntitiesPage` | `useScenePagesStore` |
    | each entity slot's `mqttStateTopic` | `NSPanelEntityState` | `useLightsStore` (lights only for now) |
-4. Commands: `NSPanelMQTTManagerCommand` (protobuf, the `oneof CommandData`) published as binary to `mqttmanager_<addr>/command`. `nspanelId` comes from the config.
+4. Outgoing commands live in `src/services/commands.ts`:
+   - The low-level `send*` builders create the `NSPanelMQTTManagerCommand` (protobuf, the `oneof CommandData`).
+   - `sendNspanelMqttManagerCommand` adds `nspanelId` and encodes the command.
+   - `stompService.publishManagerCommand` publishes the bytes to `mqttmanager_<addr>/command`.
+   - UI-level actions (`toggleRoomLights`, `handleMainPageLightSlider`, `handleLightPageSlider`, `toggleLight`) read the stores with `getState()` and call the builders. Add new commands here.
 
 Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/services/protoService.ts`. Add new incoming message types to its `messageRegistry`.
 
 ### Stores (`src/stores/`)
+- Stores hold data and setters only. Logic that sends commands goes in `services/commands.ts`.
 - One store per kind of manager message, plus `useConfigStore` (config, current room, room order; it persists `virtualMac` and `friendlyName` to localStorage), `useUIStore` (main page mode, orientation, room selector) and `useIdleStore` (the screensaver timer).
 - Pattern: `create()(devtools((set, get) => ({...}), { name }))`. Always pass an action name as the 3rd argument to `set` (`set({...}, false, "actionName")`).
 - Records are keyed by `String(id)`.
