@@ -10,7 +10,7 @@ import {
   useUIStore,
 } from "@/stores";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   BsFillQuestionOctagonFill,
   BsLightbulbFill,
@@ -26,6 +26,9 @@ function RoomPage() {
   const prevRoom = useConfigStore((state) => state.prevRoom);
 
   const currentRoomId = useConfigStore((state) => state.currentRoomId);
+  const roomChangeDirection = useConfigStore(
+    (state) => state.roomChangeDirection,
+  );
 
   const entityPageIds = useRoomsStore((state) =>
     currentRoomId ? state.rooms[currentRoomId]?.entityPageIds : undefined,
@@ -78,15 +81,20 @@ function RoomPage() {
     ),
   };
 
-  useEffect(() => {
-    if (useConfigStore.getState().roomChangeDirection === "DIRECT" || "NEXT") {
-      setEntityIndex(0);
-    } else {
-      if (entityPageIds) {
-        setEntityIndex(entityPageIds?.length - 1);
-      }
-    }
-  }, [currentRoomId]);
+  //When the room changes, pick which entity page to start on: the last page if we
+  //came backwards (prev from the first page), otherwise the first page.
+  //This adjusts state during render instead of in a useEffect, so the new room is
+  //never drawn with the old room's page index first.
+  //See https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  const [shownRoomId, setShownRoomId] = useState(currentRoomId);
+  if (currentRoomId !== shownRoomId) {
+    setShownRoomId(currentRoomId);
+    setEntityIndex(
+      roomChangeDirection === "PREV" && entityPageIds
+        ? Math.max(entityPageIds.length - 1, 0)
+        : 0,
+    );
+  }
 
   function handleNextPage() {
     if (entityPageIds) {

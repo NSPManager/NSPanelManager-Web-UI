@@ -68,12 +68,17 @@ export const useConfigStore = create<ConfigState>()(
           set(
             {
               currentRoomId: String(get().config?.defaultRoom),
+              roomChangeDirection: "DIRECT",
             },
             false,
             "setDefaultRoom",
           ),
         setCurrentRoom: (id: string) => {
-          set({ currentRoomId: id }, false, "setCurrentRoom");
+          set(
+            { currentRoomId: id, roomChangeDirection: "DIRECT" },
+            false,
+            "setCurrentRoom",
+          );
         },
         nextRoom: () => {
           const roomOrder = get().roomOrder;
@@ -82,8 +87,12 @@ export const useConfigStore = create<ConfigState>()(
             const currentRoomIndex = roomOrder.indexOf(currentRoom);
             const nextRoomIndex = (currentRoomIndex + 1) % roomOrder.length;
             const nextRoom = roomOrder[nextRoomIndex];
-            set({ currentRoomId: nextRoom }, false, "nextRoom");
-            set({ roomChangeDirection: "NEXT" }, false, "roomChangeDirection");
+            //Room and direction in one set() so subscribers never see one without the other
+            set(
+              { currentRoomId: nextRoom, roomChangeDirection: "NEXT" },
+              false,
+              "nextRoom",
+            );
           }
         },
 
@@ -95,8 +104,11 @@ export const useConfigStore = create<ConfigState>()(
             const prevRoomIndex =
               (currentRoomIndex - 1 + roomOrder.length) % roomOrder.length;
             const prevRoom = roomOrder[prevRoomIndex];
-            set({ currentRoomId: prevRoom }, false, "prevRoom");
-            set({ roomChangeDirection: "PREV" }, false, "roomChangeDirection");
+            set(
+              { currentRoomId: prevRoom, roomChangeDirection: "PREV" },
+              false,
+              "prevRoom",
+            );
           }
         },
 

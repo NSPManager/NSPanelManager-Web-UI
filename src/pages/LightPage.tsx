@@ -27,7 +27,7 @@ import { IoSunny } from "react-icons/io5";
 import { TbDropletHalf2Filled } from "react-icons/tb";
 import { useNavigate, useParams } from "react-router-dom";
 
-function RoomPage() {
+function LightPage() {
   const navigate = useNavigate();
   const orientation = useUIStore((state) => state.orientation);
   const sliderOrientation =
@@ -182,4 +182,4 @@ function RoomPage() {
   );
 }
 
-export default RoomPage;
+export default LightPage;
