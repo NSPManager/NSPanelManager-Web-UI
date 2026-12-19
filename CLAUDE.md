@@ -76,9 +76,11 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
 - `PageCarousel` (header with back, ◀ title ▶, and the swipeable pages) is shared by both carousels. The sequences come from `utils/pageSequence.ts` (`buildRoomSequence`, `buildGlobalSequence`, `findPosition`, `neighbours`).
 - `lightpage/:id`: brightness, kelvin or saturation, hue.
 - `thermostatpage/:id`: opened by tapping a thermostat on the room page (its card shows the setpoint).
-  - Setpoint −/+ by the manager's `stepSize` (`utils/thermostat.ts`). Sent 1 s after the last change, or when leaving the page; shown highlighted until the manager reports a new value.
-  - Options (`Mode`, `Fan`, `Presets`, `Swing`, `H Swing`, only those the thermostat has) are chips. `setThermostatOption` sends the option's `name` and the value's `value` (the manager matches them against its labels).
-  - The option icons in the state are Nextion font glyphs, so they aren't shown.
+  - Laid out like the panel: room temperature, the setpoint with ‹ ›, and the option buttons (`Mode`, `Fan`, `Presets`, `Swing`, `H Swing`, only those the thermostat has) centred below.
+  - ‹ › step the setpoint by the manager's `stepSize` (`utils/thermostat.ts`). Sent 1 s after the last change, or when leaving the page; shown in yellow until the manager reports a new value.
+  - Pressing an option button shows that option in place of the setpoint, and ‹ › step through its values (`cycleOption`). The choice is sent 2 s after the last ‹ ›. Pressing the same button again cancels an unsent choice; the view closes 5 s after the last press. Closing, switching option or leaving sends an unsent choice right away.
+  - `setThermostatOption` sends the option's `name` and the value's `value` (the manager matches them against its labels).
+  - The option icons in the state are Nextion font glyphs, so the page uses its own lucide icons per option name.
 - `screensaver`: weather or clock, according to `config.screensaverMode`.
 - `dropdown`: a placeholder, pulled down from the main page. It will hold entities later.
 

@@ -1,22 +1,57 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, Minus, Plus } from "lucide-react";
-import type { NSPanelEntityState_Thermostat_ThermostatOption } from "@/generated/src/proto/protobuf_nspanel_entity";
+import {
+  ArrowLeftRight,
+  ChevronLeft,
+  ChevronRight,
+  Fan,
+  Gauge,
+  House,
+  Settings2,
+  Wind,
+} from "lucide-react";
 import {
   setThermostatOption,
   setThermostatTemperature,
 } from "@/services/commands";
 import { useThermostatsStore, useUIStore } from "@/stores";
 import { cardBg, cardBorderShadow } from "@/styles";
-import { formatTemperature, stepSetpoint } from "@/utils/thermostat";
+import {
+  cycleOption,
+  formatTemperature,
+  stepSetpoint,
+} from "@/utils/thermostat";
 
-//Wait this long after the last +/- before sending, so tapping + three times
-//sends one command (the panel also sends when you stop changing it).
-const SEND_DELAY_MS = 1000;
+//Setpoint: wait this long after the last ‹ › before sending, so three taps
+//send one command.
+const SETPOINT_SEND_DELAY_MS = 1000;
 //If the manager never reports a new setpoint, show its value again after this.
 const PENDING_TIMEOUT_MS = 5000;
+//Option view: a chosen value is sent this long after the last ‹ ›.
+const OPTION_SEND_DELAY_MS = 2000;
+//Option view closes (back to the setpoint) this long after the last press.
+const OPTION_CLOSE_DELAY_MS = 5000;
 
-//Thermostat page, opened from a thermostat on the room page.
+//The option names the manager sends, with an icon like on the panel.
+//(The icons in the state are Nextion font glyphs a browser can't draw.)
+const optionIcons: Record<string, ReactNode> = {
+  Mode: <Gauge />,
+  Fan: <Fan />,
+  Presets: <House />,
+  Swing: <Wind />,
+  "H Swing": <ArrowLeftRight />,
+};
+
+type OptionChoice = { option: string; value: string };
+
+//Thermostat page, opened from a thermostat on the room page. Works like the
+//panel: current temperature, setpoint with ‹ ›, and the option buttons below.
+//Pressing an option button shows that option in place of the setpoint, and
+//‹ › step through its values:
+//- the chosen value is sent 2 s after the last ‹ ›;
+//- pressing the same option button again cancels an unsent choice;
+//- the option view closes 5 s after the last press. Closing it, switching
+//  option or leaving the page sends an unsent choice right away.
 function ThermostatPage() {
   const navigate = useNavigate();
   const { id: thermostatId = "" } = useParams();
@@ -36,27 +71,43 @@ function ThermostatPage() {
     setPendingSetpoint(null);
   }
 
-  //Same for options: the chosen value is highlighted until the next update.
-  const [pendingOptions, setPendingOptions] = useState<Record<string, string>>(
-    {},
-  );
+  //The option shown in place of the setpoint, or null for the setpoint.
+  const [editingOption, setEditingOption] = useState<string | null>(null);
+  //Chosen with ‹ › but not sent yet (kept across manager updates).
+  const [unsentChoice, setUnsentChoice] = useState<OptionChoice | null>(null);
+  //Sent but not confirmed: shown until the next update from the manager.
+  const [sentOptions, setSentOptions] = useState<Record<string, string>>({});
   const [lastThermostat, setLastThermostat] = useState(thermostat);
   if (thermostat !== lastThermostat) {
     setLastThermostat(thermostat);
-    setPendingOptions({});
+    setSentOptions({});
   }
 
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  //Timers and the values they send. Refs, because timer callbacks run later
+  //and must see the latest values (state in their closure would be old).
+  const setpointTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const unsentSetpoint = useRef<number | null>(null);
+  const optionSendTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const optionCloseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const unsentOption = useRef<OptionChoice | null>(null);
 
-  //Leaving the page before the delay is over still sends the new setpoint.
+  //Leaving the page still sends whatever hasn't been sent.
   useEffect(() => {
     const id = Number(thermostatId);
     return () => {
-      clearTimeout(timer.current);
+      clearTimeout(setpointTimer.current);
+      clearTimeout(optionSendTimer.current);
+      clearTimeout(optionCloseTimer.current);
       if (unsentSetpoint.current !== null)
         setThermostatTemperature(id, unsentSetpoint.current);
+      if (unsentOption.current)
+        setThermostatOption(
+          id,
+          unsentOption.current.option,
+          unsentOption.current.value,
+        );
       unsentSetpoint.current = null;
+      unsentOption.current = null;
     };
   }, [thermostatId]);
 
@@ -68,33 +119,89 @@ function ThermostatPage() {
     );
   }
 
+  const id = thermostat.thermostatId;
   const setpoint = pendingSetpoint ?? thermostat.setTemperature;
+  const editing = thermostat.options.find((o) => o.name === editingOption);
+
+  function shownValue(optionName: string, currentValue: string) {
+    if (unsentChoice?.option === optionName) return unsentChoice.value;
+    return sentOptions[optionName] ?? currentValue;
+  }
 
   function changeSetpoint(direction: 1 | -1) {
-    const id = thermostat!.thermostatId;
     const next = stepSetpoint(setpoint, thermostat!.stepSize, direction);
     setPendingSetpoint(next);
     unsentSetpoint.current = next;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
+    clearTimeout(setpointTimer.current);
+    setpointTimer.current = setTimeout(() => {
       setThermostatTemperature(id, next);
       unsentSetpoint.current = null;
-      timer.current = setTimeout(
+      setpointTimer.current = setTimeout(
         () => setPendingSetpoint(null),
         PENDING_TIMEOUT_MS,
       );
-    }, SEND_DELAY_MS);
+    }, SETPOINT_SEND_DELAY_MS);
   }
 
-  function chooseOption(
-    option: NSPanelEntityState_Thermostat_ThermostatOption,
-    value: string,
-  ) {
-    setPendingOptions((pending) => ({ ...pending, [option.name]: value }));
-    setThermostatOption(thermostat!.thermostatId, option.name, value);
+  function sendUnsentOption() {
+    clearTimeout(optionSendTimer.current);
+    const choice = unsentOption.current;
+    if (!choice) return;
+    unsentOption.current = null;
+    setUnsentChoice(null);
+    setSentOptions((sent) => ({ ...sent, [choice.option]: choice.value }));
+    setThermostatOption(id, choice.option, choice.value);
   }
 
-  const stepButton = `flex items-center justify-center h-16 w-16 md:h-20 md:w-20 rounded-full ${cardBg} border ${cardBorderShadow} select-none cursor-pointer active:opacity-60 transition-all`;
+  function restartCloseTimer() {
+    clearTimeout(optionCloseTimer.current);
+    optionCloseTimer.current = setTimeout(() => {
+      sendUnsentOption();
+      setEditingOption(null);
+    }, OPTION_CLOSE_DELAY_MS);
+  }
+
+  function pressOption(optionName: string) {
+    if (editingOption === optionName) {
+      //Same button again: cancel an unsent choice and close.
+      clearTimeout(optionSendTimer.current);
+      clearTimeout(optionCloseTimer.current);
+      unsentOption.current = null;
+      setUnsentChoice(null);
+      setEditingOption(null);
+      return;
+    }
+    sendUnsentOption(); // switching option: send the previous one first
+    setEditingOption(optionName);
+    restartCloseTimer();
+  }
+
+  function stepOption(direction: 1 | -1) {
+    if (!editing) return;
+    const next = cycleOption(
+      editing.options.map((o) => o.value),
+      shownValue(editing.name, editing.currentValue),
+      direction,
+    );
+    restartCloseTimer();
+    if (next === undefined) return; // option has no values
+    const choice = { option: editing.name, value: next };
+    unsentOption.current = choice;
+    setUnsentChoice(choice);
+    clearTimeout(optionSendTimer.current);
+    optionSendTimer.current = setTimeout(
+      sendUnsentOption,
+      OPTION_SEND_DELAY_MS,
+    );
+  }
+
+  function pressArrow(direction: 1 | -1) {
+    if (editing) stepOption(direction);
+    else changeSetpoint(direction);
+  }
+
+  const arrowButton =
+    "flex items-center justify-center h-20 w-16 md:h-28 md:w-24 select-none cursor-pointer active:opacity-60 transition-all";
 
   return (
     <div className="absolute inset-0 h-full grid grid-rows-[auto_1fr] gap-1 p-1 md:p-2 md:gap-2">
@@ -121,72 +228,72 @@ function ThermostatPage() {
       </div>
 
       <div
-        className={`grid min-h-0 gap-1 md:gap-2 ${orientation === "landscape" ? "grid-cols-2" : "grid-rows-[auto_1fr]"}`}
+        className={`flex flex-col items-center justify-evenly min-h-0 p-2 rounded-xl ${cardBg} border ${cardBorderShadow} select-none`}
       >
-        {/* SETPOINT */}
-        <div
-          className={`flex flex-col items-center justify-center gap-4 p-4 rounded-xl ${cardBg} border ${cardBorderShadow} select-none`}
-        >
-          <div className="text-white/60">
-            Now{" "}
+        {/* CURRENT TEMPERATURE */}
+        <div className="flex flex-col items-center">
+          <div className="text-white/60">Room</div>
+          <div className="text-2xl md:text-4xl tabular-nums">
             {formatTemperature(
               thermostat.hasCurrentTemperature
                 ? thermostat.currentTemperature
                 : undefined,
             )}
           </div>
-          <div className="flex items-center gap-6 md:gap-10">
-            <button
-              aria-label="Lower"
-              onClick={() => changeSetpoint(-1)}
-              className={stepButton}
-            >
-              <Minus />
-            </button>
-            <div
-              className={`text-5xl md:text-7xl tabular-nums ${pendingSetpoint !== null ? "text-[#ffc101]" : ""}`}
-            >
-              {formatTemperature(setpoint)}
-            </div>
-            <button
-              aria-label="Raise"
-              onClick={() => changeSetpoint(1)}
-              className={stepButton}
-            >
-              <Plus />
-            </button>
-          </div>
         </div>
 
-        {/* OPTIONS: Mode, Fan, Presets, Swing, H Swing (only those it has) */}
-        <div
-          data-no-swipe
-          style={{ touchAction: "pan-y" }}
-          className="flex flex-col gap-1 md:gap-2 min-h-0 overflow-y-auto"
-        >
-          {thermostat.options.map((option) => {
-            const current = pendingOptions[option.name] ?? option.currentValue;
-            return (
-              <div
-                key={option.name}
-                className={`flex flex-col gap-2 p-3 rounded-xl ${cardBg} border ${cardBorderShadow} select-none`}
-              >
-                <div className="text-white/60">{option.name}</div>
-                <div className="flex flex-wrap gap-2">
-                  {option.options.map(({ value }) => (
-                    <button
-                      key={value}
-                      onClick={() => chooseOption(option, value)}
-                      className={`px-4 py-2 rounded-full cursor-pointer active:opacity-60 transition-all ${value === current ? "bg-[#ffc101] text-black" : "bg-white/10"}`}
-                    >
-                      {value}
-                    </button>
-                  ))}
+        {/* SETPOINT, OR THE OPTION BEING CHANGED, WITH ‹ › */}
+        <div className="flex items-center gap-2 md:gap-6">
+          <button
+            aria-label="Previous"
+            onClick={() => pressArrow(-1)}
+            className={arrowButton}
+          >
+            <ChevronLeft size={48} />
+          </button>
+          <div className="flex flex-col items-center w-48 md:w-72">
+            {editing ? (
+              <>
+                <div className="text-[#ffc101]">{editing.name}</div>
+                <div className="text-3xl md:text-5xl truncate max-w-full">
+                  {shownValue(editing.name, editing.currentValue)}
                 </div>
-              </div>
-            );
-          })}
+              </>
+            ) : (
+              <>
+                <div className="text-white/60">Set</div>
+                <div
+                  className={`text-5xl md:text-7xl tabular-nums ${pendingSetpoint !== null ? "text-[#ffc101]" : ""}`}
+                >
+                  {formatTemperature(setpoint)}
+                </div>
+              </>
+            )}
+          </div>
+          <button
+            aria-label="Next"
+            onClick={() => pressArrow(1)}
+            className={arrowButton}
+          >
+            <ChevronRight size={48} />
+          </button>
         </div>
+
+        {/* OPTIONS: only those the thermostat has */}
+        {thermostat.options.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 md:gap-4">
+            {thermostat.options.map((option) => (
+              <button
+                key={option.name}
+                onClick={() => pressOption(option.name)}
+                className={`flex flex-col items-center gap-1 min-w-16 px-2 py-1 cursor-pointer active:opacity-60 transition-all ${option.name === editingOption ? "text-[#ffc101]" : ""}`}
+              >
+                {optionIcons[option.name] ?? <Settings2 />}
+                <span className="text-sm md:text-base">{option.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

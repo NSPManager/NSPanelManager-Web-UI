@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTemperature, stepSetpoint } from "./thermostat";
+import { cycleOption, formatTemperature, stepSetpoint } from "./thermostat";
 
 describe("stepSetpoint", () => {
   it("steps up and down by the step size", () => {
@@ -25,5 +25,21 @@ describe("formatTemperature", () => {
   });
   it("shows a dash without a value", () => {
     expect(formatTemperature(undefined)).toBe("–");
+  });
+});
+
+describe("cycleOption", () => {
+  const modes = ["off", "heat", "cool"];
+  it("steps forward and back, wrapping around", () => {
+    expect(cycleOption(modes, "heat", 1)).toBe("cool");
+    expect(cycleOption(modes, "cool", 1)).toBe("off");
+    expect(cycleOption(modes, "off", -1)).toBe("cool");
+  });
+  it("starts at an end when the current value is unknown", () => {
+    expect(cycleOption(modes, "", 1)).toBe("off");
+    expect(cycleOption(modes, "", -1)).toBe("cool");
+  });
+  it("returns undefined without values", () => {
+    expect(cycleOption([], "off", 1)).toBeUndefined();
   });
 });
