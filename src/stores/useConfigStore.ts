@@ -98,7 +98,10 @@ export const useConfigStore = create<ConfigState>()(
             {
               currentRoomId: roomId,
               currentScenePageIndex: scenePageIndex,
-              currentEntityPageIndex: 0,
+              //Only a room change resets the room page to its first page.
+              ...(roomId !== get().currentRoomId
+                ? { currentEntityPageIndex: 0 }
+                : {}),
             },
             false,
             "setCurrentScenePage",

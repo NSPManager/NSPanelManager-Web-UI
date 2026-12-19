@@ -1,4 +1,4 @@
-import { ChevronDown, SlidersVertical } from "lucide-react";
+import { ChevronDown, Sparkles } from "lucide-react";
 import { useConfigStore, useRoomsStore, useUIStore } from "@/stores";
 import { toggleRoomLights } from "@/services/commands";
 import {
@@ -15,6 +15,7 @@ import { useLongPressLock } from "@/hooks/useLongPressLock";
 import { IoSunny } from "react-icons/io5";
 import { useDateTime } from "@/hooks";
 import { card, specialCard } from "@/styles";
+import { useNavigate } from "react-router-dom";
 
 function MainPage() {
   const mainPagemode = useUIStore((state) => state.mainPageMode);
@@ -30,6 +31,22 @@ function MainPage() {
         ? state.rooms[currentRoomId]
         : null,
   );
+
+  //Scenes button: room scenes in "Room" mode, global scenes in "All" mode.
+  const navigate = useNavigate();
+  const hasScenes = useConfigStore((state) =>
+    mainPagemode === "allLights"
+      ? (state.config?.globalSceneEntityPageIds.length ?? 0) > 0
+      : (state.config?.roomInfos.find(
+          (room) => String(room.roomId) === currentRoomId,
+        )?.scenePageIds.length ?? 0) > 0,
+  );
+  function openScenes() {
+    //Room scenes always open on the current room's first scene page.
+    if (mainPagemode === "roomLights" && currentRoomId)
+      useConfigStore.getState().setCurrentScenePage(currentRoomId, 0);
+    navigate("/webapp/scenespage");
+  }
 
   const orientation = useUIStore((state) => state.orientation);
   const sliderOrientation =
@@ -140,9 +157,14 @@ function MainPage() {
       <div
         className={`flex ${card} ${orientation === "landscape" ? "h-20 max-lg:[@media(min-aspect-ratio:2/1)]:h-10" : "h-20"}`}
       >
-        <div className="flex flex-1 items-center justify-center h-full">
-          <SlidersVertical />
-        </div>
+        <button
+          onClick={openScenes}
+          disabled={!hasScenes}
+          aria-label="Scenes"
+          className="flex flex-1 items-center justify-center h-full select-none cursor-pointer active:opacity-60 transition-all disabled:opacity-30 disabled:cursor-default"
+        >
+          <Sparkles />
+        </button>
         <div className="flex flex-[7] items-center justify-end h-full p-5 text-lg md:text-xl">
           {currentTime}
         </div>

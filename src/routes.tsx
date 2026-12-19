@@ -5,6 +5,7 @@ import {
   LoadingPage,
   MainPage,
   RoomPage,
+  ScenesPage,
   ScreenSaverPage,
 } from "./pages";
 
@@ -15,6 +16,7 @@ export const pageRoutes: RouteObject[] = [
   { index: true, element: <LoadingPage /> },
   { path: "mainpage", element: <MainPage /> },
   { path: "roompage", element: <RoomPage /> },
+  { path: "scenespage", element: <ScenesPage /> },
   { path: "lightpage/:id", element: <LightPage /> },
   { path: "screensaver", element: <ScreenSaverPage /> },
   { path: "dropdown", element: <DropDownPage /> },

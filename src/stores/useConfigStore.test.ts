@@ -55,6 +55,15 @@ describe("useConfigStore room navigation", () => {
     });
   });
 
+  it("setCurrentScenePage in the same room keeps the entity page", () => {
+    useConfigStore.getState().setCurrentRoom("10", 3);
+    useConfigStore.getState().setCurrentScenePage("10", 1);
+    expect(useConfigStore.getState()).toMatchObject({
+      currentScenePageIndex: 1,
+      currentEntityPageIndex: 3,
+    });
+  });
+
   it("setCurrentScenePage sets room and scene page, resets entity page", () => {
     useConfigStore.getState().setCurrentRoom("10", 3);
     useConfigStore.getState().setCurrentScenePage("30", 1);

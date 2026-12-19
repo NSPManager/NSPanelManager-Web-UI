@@ -16,6 +16,10 @@ const swipePages: Record<string, { parentPage: string; dropDownPage: string }> =
       parentPage: `${BASE_URL}/mainpage`,
       dropDownPage: "",
     },
+    [`${BASE_URL}/scenespage`]: {
+      parentPage: `${BASE_URL}/mainpage`,
+      dropDownPage: "",
+    },
     [`${BASE_URL}/lightpage`]: {
       parentPage: `${BASE_URL}/roompage`,
       dropDownPage: "",

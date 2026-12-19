@@ -10,3 +10,4 @@ export { default as RoomSelectorList } from "./RoomSelectorList";
 export { default as Background } from "./Background";
 export { default as EntityGrid } from "./EntityGrid";
 export { default as PageCarousel } from "./PageCarousel";
+export { default as SceneGrid } from "./SceneGrid";
