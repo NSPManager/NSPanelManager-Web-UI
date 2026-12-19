@@ -24,9 +24,10 @@ import {
 import type { NSPanelEntityState } from "@/generated/src/proto/protobuf_nspanel_entity";
 import { useWeatherStore } from "@/stores/useWeatherStore";
 
-//This variable gets an address when we receive register accept from manager
-let MANAGER_ADDRESS = import.meta.env.DEV ? "192.168.32.201" : "";
-// let MANAGER_ADDRESS = import.meta.env.DEV ? "192.168.60.3" : "";
+//This variable gets an address when we receive register accept from manager.
+//All topics using it are subscribed after that, so no default is needed.
+//(Which manager the dev server connects to is set in vite.config.ts via VITE_MANAGER_HOST.)
+let MANAGER_ADDRESS = "";
 
 // type CommandType = keyof Omit<NSPanelMQTTManagerCommand, "nspanelId">;
 type ManagerCommandPayload = Omit<NSPanelMQTTManagerCommand, "nspanelId">;

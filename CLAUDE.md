@@ -8,7 +8,9 @@ The NSPanelManager installation deploys it automatically, served under `/webapp/
 React 19, TypeScript, Vite 8, Tailwind v4, Zustand 5, Radix (dialog, slider), `@stomp/stompjs`, protobuf via `ts-proto`, and React Router 7.
 
 ## Commands
-- `npm run dev`: dev server. It proxies `/websocket/stomp` to the manager (the IP is currently hard-coded in `vite.config.ts` and in `MANAGER_ADDRESS` in `src/services/stompService.ts`).
+- `npm run dev`: dev server. It proxies `/websocket/stomp` to the manager set in `VITE_MANAGER_HOST` (`host:port`), read from `.env.local`.
+  - With several managers, keep one `.env.<name>.local` per manager and run `npm run dev -- --mode <name>`. The owner has `home` and `cabin`. See `.env.example`.
+  - `*.local` files are git-ignored. Never commit manager IPs.
 - `npm run build`: `tsc -b` followed by `vite build`.
 - `npm run lint`: ESLint, including `react-hooks` rules. Don't add new lint errors.
 - `npm run proto:generate`: regenerates `src/generated/` from `src/proto/*.proto` (needs `protoc`). Never hand-edit `src/generated/`.
