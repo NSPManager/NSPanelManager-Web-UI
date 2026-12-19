@@ -13,12 +13,16 @@ interface ConfigState {
   //Which entity page of the current room the room page shows (index into
   //that room's entityPageIds). Reset to 0 whenever the room changes.
   currentEntityPageIndex: number;
+  //Same for the scenes page: index into the current room's scenePageIds.
+  currentScenePageIndex: number;
   resetDefaultRoom: boolean;
 
   initialize: () => void;
   setConfig: (newConfig: NSPanelConfig) => void;
   setDefaultRoom: () => void;
   setCurrentRoom: (id: string, entityPageIndex?: number) => void;
+  //Room scenes page: go to a room and one of its scene pages.
+  setCurrentScenePage: (roomId: string, scenePageIndex: number) => void;
   nextRoom: () => void;
   resetConfig: () => void;
 }
@@ -34,6 +38,7 @@ export const useConfigStore = create<ConfigState>()(
         roomOrder: [],
         currentRoomId: null,
         currentEntityPageIndex: 0,
+        currentScenePageIndex: 0,
         resetDefaultRoom: false,
 
         initialize: () => {
@@ -61,6 +66,7 @@ export const useConfigStore = create<ConfigState>()(
               roomOrder: order,
               currentRoomId: String(newConfig.defaultRoom) || order[0] || null,
               currentEntityPageIndex: 0,
+              currentScenePageIndex: 0,
             },
             false,
             "setConfig",
@@ -71,6 +77,7 @@ export const useConfigStore = create<ConfigState>()(
             {
               currentRoomId: String(get().config?.defaultRoom),
               currentEntityPageIndex: 0,
+              currentScenePageIndex: 0,
             },
             false,
             "setDefaultRoom",
@@ -80,11 +87,22 @@ export const useConfigStore = create<ConfigState>()(
             {
               currentRoomId: roomId,
               currentEntityPageIndex: entityPageIndex || 0,
+              currentScenePageIndex: 0,
             },
             false,
             "setCurrentRoom",
           );
         },
+        setCurrentScenePage: (roomId, scenePageIndex) =>
+          set(
+            {
+              currentRoomId: roomId,
+              currentScenePageIndex: scenePageIndex,
+              currentEntityPageIndex: 0,
+            },
+            false,
+            "setCurrentScenePage",
+          ),
         nextRoom: () => {
           const roomOrder = get().roomOrder;
           const currentRoom = get().currentRoomId;
@@ -95,7 +113,11 @@ export const useConfigStore = create<ConfigState>()(
             //Room and page index in one set() so the room page never sees
             //the new room with the old room's page index.
             set(
-              { currentRoomId: nextRoom, currentEntityPageIndex: 0 },
+              {
+                currentRoomId: nextRoom,
+                currentEntityPageIndex: 0,
+                currentScenePageIndex: 0,
+              },
               false,
               "nextRoom",
             );

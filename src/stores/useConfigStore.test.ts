@@ -45,9 +45,23 @@ describe("useConfigStore room navigation", () => {
     ["nextRoom", () => useConfigStore.getState().nextRoom()],
     ["setDefaultRoom", () => useConfigStore.getState().setDefaultRoom()],
     ["setConfig", () => useConfigStore.getState().setConfig(config)],
-  ])("%s resets the entity page index to the first page", (_, changeRoom) => {
+  ])("%s resets the entity and scene page index to the first page", (_, changeRoom) => {
     useConfigStore.getState().setCurrentRoom("10", 3);
+    useConfigStore.setState({ currentScenePageIndex: 2 });
     changeRoom();
-    expect(useConfigStore.getState().currentEntityPageIndex).toBe(0);
+    expect(useConfigStore.getState()).toMatchObject({
+      currentEntityPageIndex: 0,
+      currentScenePageIndex: 0,
+    });
+  });
+
+  it("setCurrentScenePage sets room and scene page, resets entity page", () => {
+    useConfigStore.getState().setCurrentRoom("10", 3);
+    useConfigStore.getState().setCurrentScenePage("30", 1);
+    expect(useConfigStore.getState()).toMatchObject({
+      currentRoomId: "30",
+      currentScenePageIndex: 1,
+      currentEntityPageIndex: 0,
+    });
   });
 });

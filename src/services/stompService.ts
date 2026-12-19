@@ -294,6 +294,11 @@ export const stompService = {
               stompService.subscribeToScenesPage(id);
             }
         }
+        //Global scenes (shown in "All" mode) are scene pages without a room.
+        //Same topic and message as room scene pages, same store.
+        for (const id of configData.globalSceneEntityPageIds ?? []) {
+          stompService.subscribeToScenesPage(id);
+        }
       }
     });
     subscriptions.config["main"] = sub;
