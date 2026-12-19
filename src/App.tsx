@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { stompService } from "@/services/stompService";
 import { useScreenOrientation } from "./hooks";
-import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   useConfigStore,
   useConnectionStore,
@@ -10,6 +10,7 @@ import {
   useUIStore,
 } from "./stores";
 import { NSPanelConfig_NSPanelScreensaverMode } from "./generated/src/proto/protobuf_nspanel";
+import SwipeStack from "./components/SwipeStack";
 
 function App() {
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ function App() {
   const connectionStatus = useConnectionStore((state) => state.status);
   const isOnLoadingPage =
     location.pathname === "/webapp" || location.pathname === "/webapp/";
+  const pointerEventsLocked = useUIStore((state) => state.pointerEventsLocked);
   const screenSaverMode = useConfigStore(
     (state) => state.config?.screensaverMode,
   );
@@ -67,20 +69,17 @@ function App() {
     <div
       onPointerDownCapture={() => resetIdleTimer(handleIdleTimeout)}
       onPointerMoveCapture={() => resetIdleTimer(handleIdleTimeout)}
-      className="relative h-[100dvh] w-full overflow-hidden bg-black text-white"
+      className={`relative h-[100dvh] w-full overflow-hidden bg-black text-white`}
     >
-      {/*Background Layer*/}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center opacity-100"
-        style={{
-          background: "linear-gradient(to top, #5c7852, #9fa0a8)",
-        }}
-      />
+      {pointerEventsLocked && (
+        <div className="fixed inset-0 z-[9999]" aria-hidden="true" />
+      )}
       {/* Only the loading page may render without a ready connection. Anything
           else (connection lost, or a deep link opened before config arrived)
-          goes back to it; LoadingPage moves on once status is "ready". */}
+          goes back to it; LoadingPage moves on once status is "ready".
+          SwipeStack renders the current page (and its background). */}
       {connectionStatus === "ready" || isOnLoadingPage ? (
-        <Outlet />
+        <SwipeStack />
       ) : (
         <Navigate to="/webapp/" replace />
       )}

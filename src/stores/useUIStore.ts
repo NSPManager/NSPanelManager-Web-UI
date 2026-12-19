@@ -8,6 +8,8 @@ interface UIState {
   mainPageMode: MainPageMode;
   orientation: Orientation;
   isRoomSelectorOpen: boolean;
+  pointerEventsLocked: boolean;
+  lockPointerEvents: () => void;
   toggleMainPageMode: () => void;
   setMainPageMode: (mode: MainPageMode) => void;
   resetMainPagemode: () => void;
@@ -21,6 +23,15 @@ export const useUIStore = create<UIState>()(
       mainPageMode: "roomLights",
       orientation: "landscape",
       isRoomSelectorOpen: false,
+      pointerEventsLocked: false, //Used together with long press before navigating to a new page to avoid ghost clicks when the new page renders
+      lockPointerEvents: () => {
+        set({ pointerEventsLocked: true }, false, "lockPointerEvents");
+        setTimeout(
+          () =>
+            set({ pointerEventsLocked: false }, false, "unlockPointerEvents"),
+          300,
+        );
+      },
       toggleMainPageMode: () => {
         get().mainPageMode === "roomLights"
           ? set({ mainPageMode: "allLights" })

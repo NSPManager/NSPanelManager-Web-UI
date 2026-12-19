@@ -20,6 +20,7 @@ import { ColorTempIcon, Slider } from "@/components";
 import ColorIcon from "@/components/ColorIcon";
 import { NSPanelEntityState_Light_LightMode } from "@/generated/src/proto/protobuf_nspanel_entity";
 import { useLightsStore, useUIStore } from "@/stores";
+import { cardBg, cardBorderShadow } from "@/styles";
 import { SliderType } from "@/types";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -52,8 +53,6 @@ function LightPage() {
     }
   }, [light?.light?.currentLightMode]);
 
-  const cardStyles = "rounded-xl bg-black/20";
-
   if (!light || !lightId) {
     return (
       <div className="relative z-10 flex h-full items-center justify-center">
@@ -63,34 +62,34 @@ function LightPage() {
   }
 
   return (
-    <div className="relative z-10 h-full grid grid-rows-[auto_1fr] gap-1 p-1 md:p-2 md:gap-2">
+    <div className="absolute inset-0 h-full grid grid-rows-[auto_1fr] gap-1 p-1 md:p-2 md:gap-2">
       {/* ROW 1 NAVIGATION AND HEADER TEXT*/}
       <div
-        className={`grid grid-cols-[auto_2px_auto_1fr_auto_auto] md:grid-cols-[auto_4px_auto_1fr_auto_auto] rounded-xl ${orientation === "landscape" ? "h-20 max-lg:[@media(min-aspect-ratio:2/1)]:h-10" : "h-20"}`}
+        className={`grid grid-cols-[auto_2px_auto_1fr_auto_auto] md:grid-cols-[auto_4px_auto_1fr_auto_auto] border ${cardBorderShadow} rounded-xl ${orientation === "landscape" ? "h-20 max-lg:[@media(min-aspect-ratio:2/1)]:h-10" : "h-20"}`}
       >
         <div
           onClick={() =>
             // (useConfigStore.setState({ resetDefaultRoom: true }),
             navigate("/webapp/roompage")
           }
-          className="flex p-5 h-full rounded-l-xl items-center bg-black/20 justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all"
+          className={`flex p-5 h-full ${cardBg} rounded-l-xl items-center justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
         >
           <ChevronLeft />
         </div>
         <div className="grid grid-rows-[1fr_60%_1fr]">
-          <div className="bg-black/20"></div>
+          <div className={`${cardBg}`}></div>
           <div className="bg-transparent"></div>
-          <div className="bg-black/20"></div>
+          <div className={`${cardBg}`}></div>
         </div>
         <div
           // onClick={() => handlePrevPage()}
-          className="flex p-5 h-full items-center bg-black/20 justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all"
+          className={`flex p-5 h-full ${cardBg} items-center justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
         >
           {/* TODO activate next prev button so go to next light in room*/}
           {/* <ChevronLeft /> */}
         </div>
         <div
-          className={`flex h-full items-center justify-center bg-black/20 select-none gap-2 ${light.light?.canColor ? "" : "col-span-2"}`}
+          className={`flex h-full items-center justify-center ${cardBg} select-none gap-2 ${light.light?.canColor ? "" : "col-span-2"}`}
         >
           {/* {headerText} */}
           {light.light?.name}
@@ -100,7 +99,7 @@ function LightPage() {
             onClick={() =>
               setLightMode(lightMode === "COLORTEMP" ? "RGB" : "COLORTEMP")
             }
-            className="flex w-13 pr-2 pl-2 items-center bg-black/20 justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all"
+            className={`flex w-13 pr-2 pl-2 items-center ${cardBg} justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
           >
             {lightMode === "COLORTEMP" ? <ColorIcon /> : <ColorTempIcon />}
           </button>
@@ -109,7 +108,7 @@ function LightPage() {
         )}
         <div
           // onClick={() => handleNextPage()}
-          className={`flex p-5 h-full items-center rounded-r-xl bg-black/20 justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
+          className={`flex p-5 h-full items-center rounded-r-xl ${cardBg} justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
         >
           {/* TODO activate next prev button so go to next light in room*/}
           {/* <ChevronRight /> */}
@@ -120,8 +119,9 @@ function LightPage() {
         className={`grid ${orientation === "landscape" ? "grid-cols-3" : "grid-rows-3"}  gap-1 md:gap-2`}
       >
         <div
+          data-no-swipe
           onClick={(e) => e.stopPropagation()}
-          className={`flex ${cardStyles}`}
+          className={`flex rounded-xl ${cardBg} border ${cardBorderShadow}`}
         >
           <Slider
             value={light.light?.brightness ?? 0}
@@ -132,8 +132,9 @@ function LightPage() {
           />
         </div>
         <div
+          data-no-swipe
           onClick={(e) => e.stopPropagation()}
-          className={`flex flex-col ${cardStyles}`}
+          className={`flex flex-col rounded-xl ${cardBg} border ${cardBorderShadow}`}
         >
           {light.light?.canColorTemp ? (
             <Slider
@@ -162,8 +163,9 @@ function LightPage() {
           )}
         </div>
         <div
+          data-no-swipe={lightMode === "RGB" ? "" : undefined}
           onClick={(e) => e.stopPropagation()}
-          className={`relative flex flex-col ${cardStyles}`}
+          className={`relative flex flex-col rounded-xl ${cardBg} border ${cardBorderShadow}`}
         >
           {light.light?.canColor && lightMode === "RGB" ? (
             <Slider

@@ -15,6 +15,7 @@ interface RoomSelectorItemProps {
 function RoomSelectorItem({ roomId }: RoomSelectorItemProps) {
   const navigate = useNavigate();
   const setIsOpen = useUIStore((state) => state.setIsRoomSelectorOpen);
+  const lockPointerEvents = useUIStore((state) => state.lockPointerEvents);
   const setCurrentRoom = useConfigStore((state) => state.setCurrentRoom);
   const isActive = useConfigStore((state) => state.currentRoomId === roomId);
   const room = useRoomsStore((state) => state.rooms[roomId]);
@@ -27,6 +28,7 @@ function RoomSelectorItem({ roomId }: RoomSelectorItemProps) {
     onLongPress: () => {
       setCurrentRoom(roomId);
       setIsOpen(false);
+      lockPointerEvents();
       navigate("/webapp/roompage");
     },
   });
