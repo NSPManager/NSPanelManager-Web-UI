@@ -17,7 +17,8 @@ import {
   NSPanelMQTTManagerCommand,
   type NSPanelMQTTManagerCommand_FirstPageTurnLightOn,
   type NSPanelMQTTManagerCommand_LightCommand,
-  type NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage,
+  type NSPanelMQTTManagerCommand_SaveSceneCommand,
+  NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage,
 } from "@/generated/src/proto/protobuf_nspanel";
 
 export interface LightCommandOptions {
@@ -206,4 +207,20 @@ export function toggleLight(lightId: string) {
     { brightness: isOn ? 0 : defaultLightBrightess },
     Number(lightId),
   );
+}
+
+//Scenes. Activating a scene is the same "toggle" command as any entity on an
+//entities page: the manager sees the slot holds a scene and activates it.
+export function activateScene(scenePageId: number, slot: number) {
+  sendToggleEntityFromEntitiesPage(scenePageId, slot);
+}
+
+//Saves the current state of the room's lights into the scene in that slot.
+//Only NSPanelManager scenes can be saved (EntitySlot.canSaveScene).
+export function saveScene(scenePageId: number, slot: number) {
+  const command: NSPanelMQTTManagerCommand_SaveSceneCommand = {
+    entityPageId: scenePageId,
+    entitySlot: slot,
+  };
+  sendNspanelMqttManagerCommand({ saveSceneCommand: command });
 }

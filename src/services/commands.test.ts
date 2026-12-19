@@ -9,8 +9,10 @@ import { useConfigStore, useRoomsStore, useUIStore } from "@/stores";
 import { LightType, SliderType } from "@/types";
 import { stompService } from "./stompService";
 import {
+  activateScene,
   handleLightPageSlider,
   handleMainPageLightSlider,
+  saveScene,
   toggleRoomLights,
 } from "./commands";
 
@@ -130,5 +132,24 @@ describe("handleLightPageSlider", () => {
       hasColorTemperature: false,
       hasSaturation: false,
     });
+  });
+});
+
+describe("scenes", () => {
+  it("activateScene sends a toggle for the scene's page and slot", () => {
+    activateScene(12, 3);
+    const command = lastSentCommand();
+    expect(command.toggleEntityFromEntitiesPage).toEqual({
+      entityPageId: 12,
+      entitySlot: 3,
+    });
+    expect(command.saveSceneCommand).toBeUndefined();
+  });
+
+  it("saveScene sends a SaveSceneCommand with page, slot and panel id", () => {
+    saveScene(12, 0);
+    const command = lastSentCommand();
+    expect(command.saveSceneCommand).toEqual({ entityPageId: 12, entitySlot: 0 });
+    expect(command.nspanelId).toBe(7);
   });
 });
