@@ -1,0 +1,61 @@
+# NSPanelManager Web UI
+
+A browser-based "virtual NSPanel" for [NSPanelManager](https://github.com/NSPManager). It registers with the MQTTManager just like a physical Sonoff NSPanel (`model: "web"`) and lets the user control the same things the panel firmware can, without the Nextion screen's limitations. The long-term goal is feature parity with the panel firmware.
+
+The NSPanelManager installation deploys it automatically, served under `/webapp/`.
+
+## Stack
+React 19, TypeScript, Vite 8, Tailwind v4, Zustand 5, Radix (dialog, slider), `@stomp/stompjs`, protobuf via `ts-proto`, and React Router 7.
+
+## Commands
+- `npm run dev`: dev server. It proxies `/websocket/stomp` to the manager (the IP is currently hard-coded in `vite.config.ts` and in `MANAGER_ADDRESS` in `src/services/stompService.ts`).
+- `npm run build`: `tsc -b` followed by `vite build`.
+- `npm run lint`: ESLint, including `react-hooks` rules. Don't add new lint errors.
+- `npm run proto:generate`: regenerates `src/generated/` from `src/proto/*.proto` (needs `protoc`). Never hand-edit `src/generated/`.
+
+## Architecture
+```
+manager (MQTT) ⇄ STOMP websocket ⇄ stompService ─▶ Zustand stores ─▶ pages/components
+                                       ▲                                   │
+                                       └──── commands (protobuf) ◀─────────┘
+```
+
+### Connection flow (`src/services/stompService.ts`)
+1. Connect to `ws://<host>/websocket/stomp`. On connect, subscribe to `mqtt/nspanel/<virtualMac>/command` and send a JSON `register_request` to `mqtt/nspanel/mqttmanager/command` every 5 s.
+2. The register accept (base64 JSON) gives `address` (the manager address) and `config_topic`. Stop the register timer, publish status `online`, and subscribe to the config.
+3. **`NSPanelConfig`**: on every new config, `newConfigCleanUp()` drops the dependent subscriptions and resets the stores. Then subscribe to:
+   | Topic (prefixed `mqtt/nspanel/mqttmanager_<addr>/`) | Message | Store |
+   |---|---|---|
+   | `status/weather` | `NSPanelWeatherUpdate` | `useWeatherStore` |
+   | `all_rooms_status` | `NSPanelRoomStatus` | `useRoomsStore.globalRoom` |
+   | `room/<id>/state` | `NSPanelRoomStatus` | `useRoomsStore.rooms` |
+   | `entity_pages/<id>/state` (entity pages) | `NSPanelRoomEntitiesPage` | `useEntityPagesStore` |
+   | `entity_pages/<id>/state` (scene pages) | `NSPanelRoomEntitiesPage` | `useScenePagesStore` |
+   | each entity slot's `mqttStateTopic` | `NSPanelEntityState` | `useLightsStore` (lights only for now) |
+4. Commands: `NSPanelMQTTManagerCommand` (protobuf, the `oneof CommandData`) published as binary to `mqttmanager_<addr>/command`. `nspanelId` comes from the config.
+
+Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/services/protoService.ts`. Add new incoming message types to its `messageRegistry`.
+
+### Stores (`src/stores/`)
+- One store per kind of manager message, plus `useConfigStore` (config, current room, room order; it persists `virtualMac` and `friendlyName` to localStorage), `useUIStore` (main page mode, orientation, room selector) and `useIdleStore` (the screensaver timer).
+- Pattern: `create()(devtools((set, get) => ({...}), { name }))`. Always pass an action name as the 3rd argument to `set` (`set({...}, false, "actionName")`).
+- Records are keyed by `String(id)`.
+- In components, select narrowly (`useStore((s) => s.x)`). Outside React, use `useStore.getState()`.
+
+### Pages and routes (`src/router.tsx`, base `/webapp`)
+- `/webapp`: LoadingPage. It waits for the config, then goes to the main page.
+- `mainpage`: ceiling and table toggles (long press = lock the sliders to that light type), brightness and kelvin sliders, room and all-lights mode, room selector (long press = list).
+- `roompage`: the entity pages for the current room (4, 8 or 12 slots). Previous and next wrap into the neighbouring rooms.
+- `lightpage/:id`: brightness, kelvin or saturation, hue.
+- `screensaver`: weather or clock, according to `config.screensaverMode`.
+
+## Conventions
+- Import through the `@/` alias, which maps to `src/`. Folders re-export through `index.ts` barrels.
+- Use generated proto types and enums directly (for example `NSPanelRoomEntitiesPage_EntitySlot_EntityType`). Don't redefine them.
+- Styling: Tailwind utility classes. Cards are `rounded-xl bg-black/20`, and the accent colour is `#ffc101`. Layouts switch on `useUIStore.orientation` (`landscape`/`portrait`) and use `md:` for larger screens.
+- Long-press interactions use `useLongPress` and `useLongPressLock` from `src/hooks/`.
+- Follow the Rules of Hooks: no hooks inside conditions, ternaries or `.map()`. Extract a child component instead.
+- The build targets old Chromium and Safari (`chrome60`, `safari12`) for smart TVs.
+
+## Working with the owner
+The owner is learning by building this. Make small, focused changes in the existing style, explain non-obvious decisions, and ask before large restructures.
