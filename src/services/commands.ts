@@ -18,6 +18,8 @@ import {
   type NSPanelMQTTManagerCommand_FirstPageTurnLightOn,
   type NSPanelMQTTManagerCommand_LightCommand,
   type NSPanelMQTTManagerCommand_SaveSceneCommand,
+  NSPanelMQTTManagerCommand_ThermostatCommand,
+  NSPanelMQTTManagerCommand_ThermostatTemperatureCommand,
   NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage,
 } from "@/generated/src/proto/protobuf_nspanel";
 
@@ -223,4 +225,32 @@ export function saveScene(scenePageId: number, slot: number) {
     entitySlot: slot,
   };
   sendNspanelMqttManagerCommand({ saveSceneCommand: command });
+}
+
+//Thermostats.
+export function setThermostatTemperature(
+  thermostatId: number,
+  temperature: number,
+) {
+  const command: NSPanelMQTTManagerCommand_ThermostatTemperatureCommand = {
+    thermostatId,
+    temperature,
+  };
+  sendNspanelMqttManagerCommand({ thermostatTemperatureCommand: command });
+}
+
+//option is the option's name ("Mode", "Fan", "Presets", "Swing", "H Swing")
+//and newValue one of its values, exactly as the thermostat state sends them
+//(the manager matches them against the labels it sent).
+export function setThermostatOption(
+  thermostatId: number,
+  option: string,
+  newValue: string,
+) {
+  const command: NSPanelMQTTManagerCommand_ThermostatCommand = {
+    thermostatId,
+    option,
+    newValue,
+  };
+  sendNspanelMqttManagerCommand({ thermostatCommand: command });
 }

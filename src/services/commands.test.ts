@@ -13,6 +13,8 @@ import {
   handleLightPageSlider,
   handleMainPageLightSlider,
   saveScene,
+  setThermostatOption,
+  setThermostatTemperature,
   toggleRoomLights,
 } from "./commands";
 
@@ -151,5 +153,24 @@ describe("scenes", () => {
     const command = lastSentCommand();
     expect(command.saveSceneCommand).toEqual({ entityPageId: 12, entitySlot: 0 });
     expect(command.nspanelId).toBe(7);
+  });
+});
+
+describe("thermostats", () => {
+  it("setThermostatTemperature sends the new setpoint", () => {
+    setThermostatTemperature(4, 21.5);
+    expect(lastSentCommand().thermostatTemperatureCommand).toEqual({
+      thermostatId: 4,
+      temperature: 21.5,
+    });
+  });
+
+  it("setThermostatOption sends option name and value", () => {
+    setThermostatOption(4, "Fan", "High");
+    expect(lastSentCommand().thermostatCommand).toEqual({
+      thermostatId: 4,
+      option: "Fan",
+      newValue: "High",
+    });
   });
 });
