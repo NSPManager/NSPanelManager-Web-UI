@@ -26,27 +26,28 @@ describe("useConfigStore room navigation", () => {
     expect(useConfigStore.getState().currentRoomId).toBe("30");
     nextRoom();
     expect(useConfigStore.getState().currentRoomId).toBe("10");
-    expect(useConfigStore.getState().roomChangeDirection).toBe("NEXT");
   });
 
-  it("prevRoom moves backward and wraps from first to last", () => {
-    const { prevRoom, setCurrentRoom } = useConfigStore.getState();
+  it("setCurrentRoom sets room and entity page index (default first page)", () => {
+    const { setCurrentRoom } = useConfigStore.getState();
+    setCurrentRoom("30", 2);
+    expect(useConfigStore.getState()).toMatchObject({
+      currentRoomId: "30",
+      currentEntityPageIndex: 2,
+    });
     setCurrentRoom("10");
-    prevRoom();
-    expect(useConfigStore.getState().currentRoomId).toBe("30");
-    expect(useConfigStore.getState().roomChangeDirection).toBe("PREV");
+    expect(useConfigStore.getState().currentEntityPageIndex).toBe(0);
   });
 
-  it("setCurrentRoom and setDefaultRoom reset direction to DIRECT", () => {
-    const { prevRoom, setCurrentRoom, setDefaultRoom } =
-      useConfigStore.getState();
-    prevRoom();
-    setCurrentRoom("30");
-    expect(useConfigStore.getState().roomChangeDirection).toBe("DIRECT");
-
-    prevRoom();
-    setDefaultRoom();
-    expect(useConfigStore.getState().currentRoomId).toBe("20");
-    expect(useConfigStore.getState().roomChangeDirection).toBe("DIRECT");
+  //Regression: the room page looks up (room, page index). A page index left
+  //over from the previous room may not exist in the new room.
+  it.each([
+    ["nextRoom", () => useConfigStore.getState().nextRoom()],
+    ["setDefaultRoom", () => useConfigStore.getState().setDefaultRoom()],
+    ["setConfig", () => useConfigStore.getState().setConfig(config)],
+  ])("%s resets the entity page index to the first page", (_, changeRoom) => {
+    useConfigStore.getState().setCurrentRoom("10", 3);
+    changeRoom();
+    expect(useConfigStore.getState().currentEntityPageIndex).toBe(0);
   });
 });

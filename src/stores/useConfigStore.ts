@@ -10,8 +10,9 @@ interface ConfigState {
   isLoaded: boolean;
   roomOrder: string[];
   currentRoomId: string | null;
-  currentEntityPageIndex: number | 0;
-  roomChangeDirection: "DIRECT" | "PREV" | "NEXT";
+  //Which entity page of the current room the room page shows (index into
+  //that room's entityPageIds). Reset to 0 whenever the room changes.
+  currentEntityPageIndex: number;
   resetDefaultRoom: boolean;
 
   initialize: () => void;
@@ -19,7 +20,6 @@ interface ConfigState {
   setDefaultRoom: () => void;
   setCurrentRoom: (id: string, entityPageIndex?: number) => void;
   nextRoom: () => void;
-  prevRoom: () => void;
   resetConfig: () => void;
 }
 
@@ -34,7 +34,6 @@ export const useConfigStore = create<ConfigState>()(
         roomOrder: [],
         currentRoomId: null,
         currentEntityPageIndex: 0,
-        roomChangeDirection: "DIRECT",
         resetDefaultRoom: false,
 
         initialize: () => {
@@ -61,6 +60,7 @@ export const useConfigStore = create<ConfigState>()(
               isLoaded: true,
               roomOrder: order,
               currentRoomId: String(newConfig.defaultRoom) || order[0] || null,
+              currentEntityPageIndex: 0,
             },
             false,
             "setConfig",
@@ -70,7 +70,7 @@ export const useConfigStore = create<ConfigState>()(
           set(
             {
               currentRoomId: String(get().config?.defaultRoom),
-              roomChangeDirection: "DIRECT",
+              currentEntityPageIndex: 0,
             },
             false,
             "setDefaultRoom",
@@ -80,7 +80,6 @@ export const useConfigStore = create<ConfigState>()(
             {
               currentRoomId: roomId,
               currentEntityPageIndex: entityPageIndex || 0,
-              roomChangeDirection: "DIRECT",
             },
             false,
             "setCurrentRoom",
@@ -93,27 +92,12 @@ export const useConfigStore = create<ConfigState>()(
             const currentRoomIndex = roomOrder.indexOf(currentRoom);
             const nextRoomIndex = (currentRoomIndex + 1) % roomOrder.length;
             const nextRoom = roomOrder[nextRoomIndex];
-            //Room and direction in one set() so subscribers never see one without the other
+            //Room and page index in one set() so the room page never sees
+            //the new room with the old room's page index.
             set(
-              { currentRoomId: nextRoom, roomChangeDirection: "NEXT" },
+              { currentRoomId: nextRoom, currentEntityPageIndex: 0 },
               false,
               "nextRoom",
-            );
-          }
-        },
-
-        prevRoom: () => {
-          const roomOrder = get().roomOrder;
-          const currentRoom = get().currentRoomId;
-          if (currentRoom) {
-            const currentRoomIndex = roomOrder.indexOf(currentRoom);
-            const prevRoomIndex =
-              (currentRoomIndex - 1 + roomOrder.length) % roomOrder.length;
-            const prevRoom = roomOrder[prevRoomIndex];
-            set(
-              { currentRoomId: prevRoom, roomChangeDirection: "PREV" },
-              false,
-              "prevRoom",
             );
           }
         },
