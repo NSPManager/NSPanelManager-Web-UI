@@ -46,13 +46,14 @@ Imports only point one way: components → `commands` → `stompService` → sto
    | `all_rooms_status` | `NSPanelRoomStatus` | `useRoomsStore.globalRoom` |
    | `room/<id>/state` | `NSPanelRoomStatus` | `useRoomsStore.rooms` |
    | `entity_pages/<id>/state` (entity pages) | `NSPanelRoomEntitiesPage` | `useEntityPagesStore` |
-   | `entity_pages/<id>/state` (scene pages) | `NSPanelRoomEntitiesPage` | `useScenePagesStore` |
+   | `entity_pages/<id>/state` (room scene pages and `config.globalSceneEntityPageIds`) | `NSPanelRoomEntitiesPage` | `useScenePagesStore` |
    | each entity slot's `mqttStateTopic` (when set) | `NSPanelEntityState` (oneof) | `storeEntityState`: `light`, `thermostat`, `mediaPlayer` and `cover` go to `useLightsStore`, `useThermostatsStore`, `useMediaPlayersStore` and `useCoversStore` |
 4. Outgoing commands live in `src/services/commands.ts`:
    - The low-level `send*` builders create the `NSPanelMQTTManagerCommand` (protobuf, the `oneof CommandData`).
    - `sendNspanelMqttManagerCommand` adds `nspanelId` and encodes the command.
    - `stompService.publishManagerCommand` publishes the bytes to `mqttmanager_<addr>/command`.
-   - UI-level actions (`toggleRoomLights`, `handleMainPageLightSlider`, `handleLightPageSlider`, `toggleLight`) read the stores with `getState()` and call the builders. Add new commands here.
+   - UI-level actions (`toggleRoomLights`, `handleMainPageLightSlider`, `handleLightPageSlider`, `toggleLight`, `activateScene`, `saveScene`) read the stores with `getState()` and call the builders. Add new commands here.
+   - Activating a scene is the same `toggleEntityFromEntitiesPage` command as toggling an entity: the manager sees the slot holds a scene. Saving is `saveSceneCommand`.
 
 Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/services/protoService.ts`. Add new incoming message types to its `messageRegistry`.
 
@@ -65,9 +66,14 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
 
 ### Pages and routes (`src/routes.tsx`, base `/webapp`)
 - `/webapp`: LoadingPage. It shows the connection status, then goes to the main page once the status is `ready`.
-- `mainpage`: ceiling and table toggles (long press = lock the sliders to that light type), brightness and kelvin sliders, room and all-lights mode, room selector (long press = list).
-- `roompage`: a horizontal swipe carousel over *all* entity pages of all rooms in config order (`buildSequence`). Each page is an `EntityGrid` with 4, 8 or 12 slots.
+- `mainpage`: scenes button (top left), ceiling and table toggles (long press = lock the sliders to that light type), brightness and kelvin sliders, room and all-lights mode, room selector (long press = list).
+- `roompage`: a horizontal swipe carousel over *all* entity pages of all rooms in config order. Each page is an `EntityGrid` with 4, 8 or 12 slots.
   - The position is `useConfigStore.currentRoomId` plus `currentEntityPageIndex`. Every room change must reset the index (see the tests).
+- `scenespage`: the same carousel over scene pages, opened from the main page's scenes button.
+  - Room mode: the scene pages of all rooms (`currentRoomId` + `currentScenePageIndex`, set with `setCurrentScenePage`). Swiping into another room's scenes makes it the current room, like the firmware.
+  - All mode: the global scene pages; the position is local state.
+  - `SceneGrid`: tap a scene to activate it. Scenes with `canSaveScene` (NSPanelManager scenes) have a save button: hold it 3 s (`useHoldToConfirm`), then "Scene saved" shows in the header for 1 s.
+- `PageCarousel` (header with back, ◀ title ▶, and the swipeable pages) is shared by both carousels. The sequences come from `utils/pageSequence.ts` (`buildRoomSequence`, `buildGlobalSequence`, `findPosition`, `neighbours`).
 - `lightpage/:id`: brightness, kelvin or saturation, hue.
 - `screensaver`: weather or clock, according to `config.screensaverMode`.
 - `dropdown`: a placeholder, pulled down from the main page. It will hold entities later.
@@ -75,7 +81,7 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
 ### Swipe navigation (`src/components/SwipeStack.tsx`)
 - `App` renders `SwipeStack` instead of an `<Outlet>`. `SwipeStack` draws the current page and the page underneath it, each through `Screen`, which uses `useRoutes(pageRoutes, path)` to render any route by path.
 - **Swipe up** goes to the parent page:
-  - light page → room page → main page → screensaver.
+  - light page → room page → main page → screensaver; scenes page → main page.
   - The parent pages are listed in `swipePages` and `parentPageOf`.
 - **Pull down** opens the page's `dropDownPage`. Only the main page has one.
 - Gestures use `motion/react` pan handlers:
