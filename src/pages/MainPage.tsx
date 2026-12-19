@@ -20,12 +20,14 @@ function MainPage() {
 
   const currentRoomId = useConfigStore((state) => state.currentRoomId);
   const isLoaded = useRoomsStore((state) => state.isLoaded);
-  const room =
-    mainPagemode === "roomLights"
-      ? useRoomsStore((state) =>
-          currentRoomId ? state.rooms[currentRoomId] : null,
-        )
-      : useRoomsStore((state) => state.globalRoom);
+  //The hook is always called; the room vs global choice happens inside the selector.
+  const room = useRoomsStore((state) =>
+    mainPagemode === "allLights"
+      ? state.globalRoom
+      : currentRoomId
+        ? state.rooms[currentRoomId]
+        : null,
+  );
 
   const orientation = useUIStore((state) => state.orientation);
   const sliderOrientation =

@@ -35,9 +35,9 @@ function RoomPage() {
 
   const { id: lightId } = useParams();
 
-  const light = lightId
-    ? useLightsStore((state) => state.lights[lightId])
-    : undefined;
+  const light = useLightsStore((state) =>
+    lightId ? state.lights[lightId] : undefined,
+  );
 
   const [lightMode, setLightMode] = useState<"COLORTEMP" | "RGB">("COLORTEMP");
 
