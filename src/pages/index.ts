@@ -6,3 +6,4 @@ export { default as LoadingPage } from "./LoadingPage";
 export { default as DropDownPage } from "./DropDownPage";
 export { default as ScenesPage } from "./ScenesPage";
 export { default as ThermostatPage } from "./ThermostatPage";
+export { default as CoverPage } from "./CoverPage";

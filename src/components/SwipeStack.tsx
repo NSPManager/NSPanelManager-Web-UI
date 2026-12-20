@@ -29,7 +29,8 @@ const swipePages: Record<string, { parentPage: string; dropDownPage: string }> =
 function parentPageOf(pathname: string): string | undefined {
   if (
     pathname.startsWith(`${BASE_URL}/lightpage/`) ||
-    pathname.startsWith(`${BASE_URL}/thermostatpage/`)
+    pathname.startsWith(`${BASE_URL}/thermostatpage/`) ||
+    pathname.startsWith(`${BASE_URL}/coverpage/`)
   )
     return `${BASE_URL}/roompage`;
   return swipePages[pathname]?.parentPage;

@@ -52,7 +52,7 @@ Imports only point one way: components → `commands` → `stompService` → sto
    - The low-level `send*` builders create the `NSPanelMQTTManagerCommand` (protobuf, the `oneof CommandData`).
    - `sendNspanelMqttManagerCommand` adds `nspanelId` and encodes the command.
    - `stompService.publishManagerCommand` publishes the bytes to `mqttmanager_<addr>/command`.
-   - UI-level actions (`toggleRoomLights`, `handleMainPageLightSlider`, `handleLightPageSlider`, `toggleLight`, `activateScene`, `saveScene`, `setThermostatTemperature`, `setThermostatOption`) read the stores with `getState()` and call the builders. Add new commands here.
+   - UI-level actions (`toggleRoomLights`, `handleMainPageLightSlider`, `handleLightPageSlider`, `toggleLight`, `activateScene`, `saveScene`, `setThermostatTemperature`, `setThermostatOption`, `openCover`, `closeCover`, `stopCover`, `setCoverPosition`) read the stores with `getState()` and call the builders. Add new commands here.
    - Activating a scene is the same `toggleEntityFromEntitiesPage` command as toggling an entity: the manager sees the slot holds a scene. Saving is `saveSceneCommand`.
 
 Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/services/protoService.ts`. Add new incoming message types to its `messageRegistry`.
@@ -81,13 +81,20 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
   - Pressing an option button shows that option in place of the setpoint, and ‹ › step through its values (`cycleOption`). The choice is sent 2 s after the last ‹ ›. Pressing the same button again cancels an unsent choice; the view closes 5 s after the last press. Closing, switching option or leaving sends an unsent choice right away.
   - `setThermostatOption` sends the option's `name` and the value's `value` (the manager matches them against its labels).
   - The option icons in the state are Nextion font glyphs, so the page uses its own lucide icons per option name.
+- `coverpage/:id`: opened by tapping a cover's name on the room page (the right-hand side toggles it, like lights).
+  - Laid out like the panel's `blinds` page: presets | open, stop, close | a vertical position slider. The header shows the name and the state with the position (`Opening… 40%`).
+  - Controls the cover doesn't have are hidden (`utils/cover.ts`, `coverAxisControls`). Open and close fall back to moving to 100 or 0 when the cover can only take a position.
+  - A cover that can set both position and tilt gets a header button that switches all three columns to the tilt (`CoverAxis` in `types.ts`).
+  - A position sent from the page is shown, in yellow, until the cover reports it or for 5 s, so the slider doesn't jump back while the motor starts.
+  - Stop sends a real `STOP`. The panel firmware's stop button sends `OPEN`, which is a firmware bug: don't copy it.
+  - `Slider` takes an `onCommit` prop for sliders that don't send light commands.
 - `screensaver`: weather or clock, according to `config.screensaverMode`.
 - `dropdown`: a placeholder, pulled down from the main page. It will hold entities later.
 
 ### Swipe navigation (`src/components/SwipeStack.tsx`)
 - `App` renders `SwipeStack` instead of an `<Outlet>`. `SwipeStack` draws the current page and the page underneath it, each through `Screen`, which uses `useRoutes(pageRoutes, path)` to render any route by path.
 - **Swipe up** goes to the parent page:
-  - light page / thermostat page → room page → main page → screensaver; scenes page → main page.
+  - light page / thermostat page / cover page → room page → main page → screensaver; scenes page → main page.
   - The parent pages are listed in `swipePages` and `parentPageOf`.
 - **Pull down** opens the page's `dropDownPage`. Only the main page has one.
 - Gestures use `motion/react` pan handlers:

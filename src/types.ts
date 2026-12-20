@@ -12,6 +12,7 @@ export const SliderType = {
   COLORTEMP: 2,
   RGB: 3,
   SATURATION: 4,
+  POSITION: 5, //cover position or tilt, 0-100
 };
 
 export type SliderType = (typeof SliderType)[keyof typeof SliderType];

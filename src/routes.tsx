@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router-dom";
 import {
+  CoverPage,
   DropDownPage,
   LightPage,
   LoadingPage,
@@ -20,6 +21,7 @@ export const pageRoutes: RouteObject[] = [
   { path: "scenespage", element: <ScenesPage /> },
   { path: "lightpage/:id", element: <LightPage /> },
   { path: "thermostatpage/:id", element: <ThermostatPage /> },
+  { path: "coverpage/:id", element: <CoverPage /> },
   { path: "screensaver", element: <ScreenSaverPage /> },
   { path: "dropdown", element: <DropDownPage /> },
 ];

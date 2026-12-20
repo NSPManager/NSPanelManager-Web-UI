@@ -106,6 +106,12 @@ function EntityGrid({ EntityPageId }: Props) {
                 if (entity && isThermostat) {
                   navigate(`/webapp/thermostatpage/${entity.id}`);
                 }
+                if (
+                  entity?.type ===
+                  NSPanelRoomEntitiesPage_EntitySlot_EntityType.ENTITY_TYPE_COVER
+                ) {
+                  navigate(`/webapp/coverpage/${entity.id}`);
+                }
               }}
               className={`relative flex h-full ${cardBg} items-center ${totalEntities !== 4 ? "justify-start rounded-l-xl p-3" : "justify-center rounded-t-xl"} md:text-xl select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
             >

@@ -14,6 +14,9 @@ interface SliderProps {
   resetLockTimeout?(): void;
   lockLightType?: typeof LightType.CEILING | typeof LightType.TABLE;
   lightId?: string;
+  //Called with the value when the finger lifts. Without it the slider sends a
+  //light command (light page, or main page lights).
+  onCommit?(value: number): void;
 }
 
 function Slider({
@@ -24,6 +27,7 @@ function Slider({
   resetLockTimeout,
   lockLightType,
   lightId,
+  onCommit,
 }: SliderProps) {
   //Local value so the slider follows the finger while dragging. When a new
   //value arrives from the manager, take it over (during render, not in an
@@ -47,7 +51,9 @@ function Slider({
         if (lockLightType) resetLockTimeout?.();
       }}
       onValueCommit={(values) => {
-        if (lightId) {
+        if (onCommit) {
+          onCommit(values[0]);
+        } else if (lightId) {
           handleLightPageSlider(lightId, sliderType, values[0]);
         } else {
           handleMainPageLightSlider(values[0], sliderType, lockLightType);
