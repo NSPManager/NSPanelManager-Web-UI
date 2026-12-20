@@ -15,3 +15,7 @@ export const SliderType = {
 };
 
 export type SliderType = (typeof SliderType)[keyof typeof SliderType];
+
+//A cover can have two "axes": its position (0 = closed, 100 = open) and the
+//tilt of its slats. The cover page shows one at a time.
+export type CoverAxis = "position" | "tilt";

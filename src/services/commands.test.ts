@@ -3,18 +3,32 @@ import {
   NSPanelConfig,
   NSPanelMQTTManagerCommand,
   NSPanelMQTTManagerCommand_AffectLightsOptions,
+  NSPanelMQTTManagerCommand_CoverCommand_Action as CoverAction,
   NSPanelRoomStatus,
 } from "@/generated/src/proto/protobuf_nspanel";
-import { useConfigStore, useRoomsStore, useUIStore } from "@/stores";
+import {
+  NSPanelEntityState,
+  NSPanelEntityState_Cover,
+} from "@/generated/src/proto/protobuf_nspanel_entity";
+import {
+  useConfigStore,
+  useCoversStore,
+  useRoomsStore,
+  useUIStore,
+} from "@/stores";
 import { LightType, SliderType } from "@/types";
 import { stompService } from "./stompService";
 import {
   activateScene,
+  closeCover,
   handleLightPageSlider,
   handleMainPageLightSlider,
+  openCover,
   saveScene,
+  setCoverPosition,
   setThermostatOption,
   setThermostatTemperature,
+  stopCover,
   toggleRoomLights,
 } from "./commands";
 
@@ -172,5 +186,88 @@ describe("thermostats", () => {
       option: "Fan",
       newValue: "High",
     });
+  });
+});
+
+describe("covers", () => {
+  function setCover(cover: Partial<NSPanelEntityState_Cover>) {
+    useCoversStore.getState().updateCover(
+      NSPanelEntityState.create({
+        cover: NSPanelEntityState_Cover.create({ coverId: 5, ...cover }),
+      }),
+    );
+  }
+
+  beforeEach(() => useCoversStore.getState().resetCovers());
+
+  it("setCoverPosition sends only the position", () => {
+    setCoverPosition(5, "position", 40);
+    expect(lastSentCommand().coverCommand).toEqual({
+      coverId: 5,
+      action: CoverAction.NONE,
+      hasPosition: true,
+      position: 40,
+      hasTiltPosition: false,
+      tiltPosition: 0,
+    });
+  });
+
+  it("setCoverPosition sends only the tilt for the tilt axis", () => {
+    setCoverPosition(5, "tilt", 70);
+    expect(lastSentCommand().coverCommand).toMatchObject({
+      hasPosition: false,
+      hasTiltPosition: true,
+      tiltPosition: 70,
+    });
+  });
+
+  it("openCover sends OPEN when the cover can open", () => {
+    setCover({ canOpen: true, canSetPosition: true });
+    openCover(5, "position");
+    expect(lastSentCommand().coverCommand).toMatchObject({
+      action: CoverAction.OPEN,
+      hasPosition: false,
+    });
+  });
+
+  it("closeCover falls back to position 0 without a close action", () => {
+    setCover({ canClose: false, canSetPosition: true });
+    closeCover(5, "position");
+    expect(lastSentCommand().coverCommand).toMatchObject({
+      action: CoverAction.NONE,
+      hasPosition: true,
+      position: 0,
+    });
+  });
+
+  it("openCover uses the tilt action or tilt 100 for the tilt axis", () => {
+    setCover({ canOpenTilt: true });
+    openCover(5, "tilt");
+    expect(lastSentCommand().coverCommand?.action).toBe(CoverAction.OPEN_TILT);
+
+    setCover({ canOpenTilt: false, canSetTiltPosition: true });
+    openCover(5, "tilt");
+    expect(lastSentCommand().coverCommand).toMatchObject({
+      hasTiltPosition: true,
+      tiltPosition: 100,
+    });
+  });
+
+  it("sends nothing when the cover can neither open nor set a position", () => {
+    setCover({ canOpen: false, canSetPosition: false });
+    openCover(5, "position");
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing before the cover's state has arrived", () => {
+    closeCover(5, "position");
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("stopCover sends STOP, or STOP_TILT for the tilt axis", () => {
+    stopCover(5, "position");
+    expect(lastSentCommand().coverCommand?.action).toBe(CoverAction.STOP);
+    stopCover(5, "tilt");
+    expect(lastSentCommand().coverCommand?.action).toBe(CoverAction.STOP_TILT);
   });
 });

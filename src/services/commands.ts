@@ -8,13 +8,16 @@
 import { stompService } from "@/services/stompService";
 import {
   useConfigStore,
+  useCoversStore,
   useLightsStore,
   useRoomsStore,
   useUIStore,
 } from "@/stores";
-import { LightType, SliderType } from "@/types";
+import { LightType, SliderType, type CoverAxis } from "@/types";
 import {
   NSPanelMQTTManagerCommand,
+  type NSPanelMQTTManagerCommand_CoverCommand,
+  NSPanelMQTTManagerCommand_CoverCommand_Action,
   type NSPanelMQTTManagerCommand_FirstPageTurnLightOn,
   type NSPanelMQTTManagerCommand_LightCommand,
   type NSPanelMQTTManagerCommand_SaveSceneCommand,
@@ -84,6 +87,25 @@ export function sendLightCommand(options: LightCommandOptions, lightId: number) 
     hasSaturation: saturation !== undefined,
   };
   sendNspanelMqttManagerCommand({ lightCommand: command });
+}
+
+export interface CoverCommandOptions {
+  action?: NSPanelMQTTManagerCommand_CoverCommand_Action;
+  position?: number;
+  tiltPosition?: number;
+}
+
+export function sendCoverCommand(coverId: number, options: CoverCommandOptions) {
+  const { action, position, tiltPosition } = options;
+  const command: NSPanelMQTTManagerCommand_CoverCommand = {
+    coverId,
+    action: action ?? NSPanelMQTTManagerCommand_CoverCommand_Action.NONE,
+    hasPosition: position !== undefined,
+    position: position ?? 0,
+    hasTiltPosition: tiltPosition !== undefined,
+    tiltPosition: tiltPosition ?? 0,
+  };
+  sendNspanelMqttManagerCommand({ coverCommand: command });
 }
 
 export function sendToggleEntityFromEntitiesPage(
@@ -253,4 +275,65 @@ export function setThermostatOption(
     newValue,
   };
   sendNspanelMqttManagerCommand({ thermostatCommand: command });
+}
+
+//Covers (see CoverAxis in types.ts for position and tilt).
+const { OPEN, CLOSE, STOP, OPEN_TILT, CLOSE_TILT, STOP_TILT } =
+  NSPanelMQTTManagerCommand_CoverCommand_Action;
+
+const coverActions = {
+  position: { open: OPEN, close: CLOSE, stop: STOP },
+  tilt: { open: OPEN_TILT, close: CLOSE_TILT, stop: STOP_TILT },
+};
+
+//Sends the position (or tilt) the cover should move to.
+export function setCoverPosition(
+  coverId: number,
+  axis: CoverAxis,
+  value: number,
+) {
+  sendCoverCommand(
+    coverId,
+    axis === "position" ? { position: value } : { tiltPosition: value },
+  );
+}
+
+//Open and close use the cover's open/close action when it has one, and
+//otherwise move it to 100 or 0, like the panel. Nothing is sent when the
+//cover can do neither, or before its state has arrived.
+export function openCover(coverId: number, axis: CoverAxis) {
+  moveCoverToEnd(coverId, axis, "open");
+}
+
+export function closeCover(coverId: number, axis: CoverAxis) {
+  moveCoverToEnd(coverId, axis, "close");
+}
+
+function moveCoverToEnd(
+  coverId: number,
+  axis: CoverAxis,
+  end: "open" | "close",
+) {
+  const cover = useCoversStore.getState().covers[String(coverId)]?.cover;
+  if (!cover) return;
+
+  const can =
+    axis === "position"
+      ? { open: cover.canOpen, close: cover.canClose, set: cover.canSetPosition }
+      : {
+          open: cover.canOpenTilt,
+          close: cover.canCloseTilt,
+          set: cover.canSetTiltPosition,
+        };
+
+  if (can[end]) {
+    sendCoverCommand(coverId, { action: coverActions[axis][end] });
+  } else if (can.set) {
+    setCoverPosition(coverId, axis, end === "open" ? 100 : 0);
+  }
+}
+
+//The panel's stop button sends OPEN (a firmware bug); this sends a real STOP.
+export function stopCover(coverId: number, axis: CoverAxis) {
+  sendCoverCommand(coverId, { action: coverActions[axis].stop });
 }
