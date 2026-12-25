@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { animate, motion, useMotionValue, type PanInfo } from "motion/react";
 import Screen from "./Screen";
@@ -48,7 +48,15 @@ function SwipeStack() {
 
   const SLIDE = { duration: 0.22, ease: "easeOut" } as const;
 
-  const H = window.innerHeight;
+  //Screen height. Follows rotation and browser bars that come and go, so the
+  //closed dropdown always stays fully above the screen.
+  const [H, setH] = useState(window.innerHeight);
+  useEffect(() => {
+    const onResize = () => setH(window.innerHeight);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
   const pageY = useMotionValue(0);
   const dropY = useMotionValue(-H);
   const [open, setOpen] = useState(false);
@@ -62,11 +70,11 @@ function SwipeStack() {
   }
   //...and the motion values (outside React) are reset in a layout effect.
   //dropY too, so a dropdown left open when navigating away isn't still open
-  //(with open=false) when coming back.
+  //(with open=false) when coming back. Also runs when the height changes.
   useLayoutEffect(() => {
     pageY.jump(0); // like set(), but also stops any running animation
-    dropY.jump(-H);
-  }, [pathname, pageY, dropY, H]);
+    dropY.jump(open ? 0 : -H);
+  }, [pathname, pageY, dropY, H, open]);
 
   //   const onPanStart = (e: PointerEvent | MouseEvent | TouchEvent) => {
   //     const blocked = (e.target as HTMLElement).closest("[data-no-swipe]");
