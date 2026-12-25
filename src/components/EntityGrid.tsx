@@ -113,11 +113,11 @@ function EntityGrid({ EntityPageId }: Props) {
                   navigate(`/webapp/coverpage/${entity.id}`);
                 }
               }}
-              className={`relative flex h-full ${cardBg} items-center ${totalEntities !== 4 ? "justify-start rounded-l-xl p-3" : "justify-center rounded-t-xl"} md:text-xl select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
+              className={`relative flex h-full min-w-0 ${cardBg} items-center ${totalEntities !== 4 ? "justify-start rounded-l-xl px-3" : "justify-center rounded-t-xl"} md:text-xl short:max-md:text-sm leading-tight select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
             >
-              {entity?.name}
+              <span className="min-w-0 short:truncate">{entity?.name}</span>
               {entity && icon ? (
-                <div className="absolute top-2 left-2 md:top-3 md:left-3">
+                <div className="absolute top-2 left-2 md:top-3 md:left-3 short:static short:order-first short:mr-2">
                   {icon}
                 </div>
               ) : (
@@ -145,10 +145,10 @@ function EntityGrid({ EntityPageId }: Props) {
                 <ThermostatSetpoint thermostatId={entity.id} />
               ) : entity ? (
                 <div
-                  className={`relative inline-flex h-6 w-10 md:h-7 md:w-12 rounded-full ${isOn ? "bg-[#ffc101] justify-end" : "bg-white/40 justify-start"}  p-1 transition-colors duration-200 ease-in-out select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400`}
+                  className={`relative inline-flex h-6 w-10 md:h-7 md:w-12 short:h-6 short:w-10 rounded-full ${isOn ? "bg-[#ffc101] justify-end" : "bg-white/40 justify-start"}  p-1 transition-colors duration-200 ease-in-out select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400`}
                 >
                   <span
-                    className={`h-4 w-4 md:h-5 md:w-5 inline-block rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out`}
+                    className={`h-4 w-4 md:h-5 md:w-5 short:h-4 short:w-4 inline-block rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out`}
                   ></span>
                 </div>
               ) : (

@@ -102,7 +102,7 @@ function PageCarousel({
         >
           <div
             onClick={onBack}
-            className={`flex p-5 h-full ${cardBg} rounded-l-xl items-center justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
+            className={`flex px-5 h-full ${cardBg} rounded-l-xl items-center justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
           >
             <ChevronLeft />
           </div>
@@ -113,7 +113,7 @@ function PageCarousel({
           </div>
           <div
             onClick={() => slideTo("prev")}
-            className={`flex p-5 h-full ${cardBg} items-center justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
+            className={`flex px-5 h-full ${cardBg} items-center justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
           >
             <ChevronLeft />
           </div>
@@ -124,7 +124,7 @@ function PageCarousel({
           </div>
           <div
             onClick={() => slideTo("next")}
-            className={`flex p-5 h-full ${cardBg} rounded-r-xl items-center justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
+            className={`flex px-5 h-full ${cardBg} rounded-r-xl items-center justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
           >
             <ChevronRight />
           </div>

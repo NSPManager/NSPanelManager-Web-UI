@@ -118,6 +118,10 @@ Incoming bodies are base64 protobuf, decoded by `convertProtbuf` in `src/service
 - Styling: Tailwind utility classes.
   - Use the shared class names in `src/styles/classNames.ts` (`card`, `cardBg`, `cardBorderShadow`) rather than repeating card styles.
   - The accent colour is `#ffc101`. Layouts switch on `useUIStore.orientation` (`landscape`/`portrait`) and use `md:` for larger screens.
+- The app never scrolls: every page must fit the visible area, also with the browser's bars showing.
+  - Rows that fill the rest of a page are `minmax(0,1fr)` (or have `min-h-0`), so they can get lower than their content. A plain `1fr` can't.
+  - `short:` (`src/index.css`) applies on screens up to 400 px high, mostly phones on their side. Use it for smaller text, icons and padding.
+  - Check new pages at 360×580 and 780×260.
 - Long-press interactions use `useLongPress` and `useLongPressLock` from `src/hooks/`.
   - `useLongPress` ignores presses that start on a nested `button`, `a` or `input` (`isFromInteractiveChild`). Buttons inside a long-press row therefore just use `onClick`.
   - Don't bypass that check: the row's `preventDefault()` on `touchend` would kill the button's click on touch devices.

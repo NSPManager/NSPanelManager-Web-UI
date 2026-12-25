@@ -88,7 +88,7 @@ function ScreenSaverWeather() {
           </div>
         </div>
         {/* Second row TIME */}
-        <div className="flex flex-1 justify-center items-center text-7xl md:text-[120px]">
+        <div className="flex flex-1 justify-center items-center text-7xl md:text-[120px] short:text-5xl">
           <div className="">{currentTime}</div>
         </div>
         {/* Third row SUNRISE SUNSET */}
@@ -120,10 +120,10 @@ function ScreenSaverWeather() {
                 />
               </div>
               <div className="flex flex-col flex-1 items-center justify-center">
-                <div className="flex text-6xl md:text-8xl">
+                <div className="flex text-6xl md:text-8xl short:text-4xl">
                   {weather.currentTemperatureString}
                 </div>
-                <div className="flex text-lg md:text-2xl">
+                <div className="flex text-lg md:text-2xl short:text-base">
                   {weather.currentMaxminTemperature}
                 </div>
               </div>
@@ -152,10 +152,10 @@ function ScreenSaverWeather() {
                 />
               </div>
               <div className="flex flex-col items-center">
-                <div className="flex text-6xl md:text-8xl">
+                <div className="flex text-6xl md:text-8xl short:text-4xl">
                   {weather.currentTemperatureString}
                 </div>
-                <div className="flex text-lg md:text-2xl">
+                <div className="flex text-lg md:text-2xl short:text-base">
                   {weather.currentMaxminTemperature}
                 </div>
               </div>
@@ -178,8 +178,8 @@ function ScreenSaverWeather() {
       <div
         className={`grid ${orientation === "landscape" ? "col-span-2" : ""} rounded-xl ${cardBg} border ${cardBorderShadow} `}
       >
-        <div className="grid grid-cols-[min-content_repeat(5,minmax(0,1fr))] p-2">
-          <div className="grid grid-rows-[1fr_50px_1fr_1fr_1fr] justify-center items-center">
+        <div className="grid grid-cols-[min-content_repeat(5,minmax(0,1fr))] p-2 short:text-sm short:leading-tight">
+          <div className="grid grid-rows-[1fr_50px_1fr_1fr_1fr] short:grid-rows-[1fr_24px_1fr_1fr_1fr] justify-center items-center">
             <div></div>
             <div></div>
             <Icon path={mdiThermometer} size={"20px"} />
@@ -189,10 +189,10 @@ function ScreenSaverWeather() {
           {weather.forecastItems.map((day) => (
             <div
               key={day.displayString}
-              className="grid grid-rows-[1fr_50px_1fr_1fr_1fr] items-center justify-center"
+              className="grid grid-rows-[1fr_50px_1fr_1fr_1fr] short:grid-rows-[1fr_24px_1fr_1fr_1fr] items-center justify-center"
             >
               <div className="flex justify-center">{day.displayString}</div>
-              <div className="flex justify-center">
+              <div className="flex justify-center short:scale-50">
                 <DynamicWeatherIcon
                   slug={weatherIconMap[day.weatherIcon]}
                   size={"70px"}

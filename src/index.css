@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Low screens, mostly phones on their side: `short:` picks smaller sizes so
+   the page still fits. The app never scrolls. */
+@custom-variant short (@media (max-height: 400px));
+
 @layer utilities {
   .h-viewport {
     height: 100vh; /* 1. TV & older browsers use this */

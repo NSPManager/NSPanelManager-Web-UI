@@ -101,7 +101,11 @@ function MainPage() {
 
   const sliderStyles = `p-2 ${orientation === "landscape" ? "col-span-1" : "col-span-2"}`;
 
-  const ceilingTableStyles = "w-[30px] md:w-[50px]";
+  const ceilingTableStyles = "w-[30px] md:w-[50px] min-h-0";
+  //Space above, icon, dim level. When the card is low the space above goes
+  //first, then the icon shrinks. The dim level always keeps its height.
+  const lightCardRows =
+    "grid grid-rows-[minmax(0,1fr)_minmax(0,auto)_minmax(min-content,1fr)]";
 
   //Todo move this if statment down!
   if (!isLoaded || !room) {
@@ -151,7 +155,7 @@ function MainPage() {
       //Setting this onlick in the top div makes all button clicks except ceiling, table, brightness and colortemp clear active ceiling/table lock.
       //e.preventPropagation that is used on the ceiling, table, brightness, colortemp buttons prevent clearalllocks to be called.
       onClick={() => clearAllLocks()}
-      className="absolute inset-0 grid h-full grid-rows-[auto_1fr_auto] gap-1 p-1 md:p-2 md:gap-2"
+      className="absolute inset-0 grid h-full grid-rows-[auto_minmax(0,1fr)_auto] gap-1 p-1 md:p-2 md:gap-2"
     >
       {/* ROW 1 */}
       <div
@@ -176,10 +180,10 @@ function MainPage() {
         <div
           {...ceilingButtonHandlers}
           onClick={(e) => e.stopPropagation()}
-          className={`grid grid-rows-[1fr_auto_1fr] cursor-pointer ${card}`}
+          className={`${lightCardRows} cursor-pointer ${card}`}
         >
           <div className="flex items-end justify-center"></div>
-          <div className={`flex flex-col items-center justify-center`}>
+          <div className="flex flex-col items-center justify-center min-h-0">
             <div
               className={`w-[60px] h-[3px] transition-colors duration-200 ${ceilingLock.isLockActive ? "bg-[#FFC101]" : "bg-transparent"} `}
             ></div>
@@ -188,17 +192,17 @@ function MainPage() {
               isOn={room.numCeilingLightsOn > 0}
             />
           </div>
-          <div className="no-select flex items-start justify-center mt-4 md:mt-10 ">
+          <div className="no-select flex items-start justify-center mt-4 md:mt-10 short:mt-2">
             {room.ceilingLightsDimLevel}
           </div>
         </div>
         <div
           {...tableButtonHandlers}
           onClick={(e) => e.stopPropagation()}
-          className={`grid grid-rows-[1fr_auto_1fr] cursor-pointer ${card}`}
+          className={`${lightCardRows} cursor-pointer ${card}`}
         >
           <div className="flex items-end justify-center"></div>
-          <div className={`flex flex-col items-center justify-center`}>
+          <div className="flex flex-col items-center justify-center min-h-0">
             <TableLightIcon
               className={`${ceilingTableStyles}`}
               isOn={room.numTableLightsOn > 0}
@@ -207,7 +211,7 @@ function MainPage() {
               className={`w-[60px] h-[3px] transition-colors duration-200 ${tableLock.isLockActive ? "bg-[#FFC101]" : "bg-transparent"} `}
             ></div>
           </div>
-          <div className="no-select flex items-start justify-center mt-4 md:mt-10">
+          <div className="no-select flex items-start justify-center mt-4 md:mt-10 short:mt-2">
             {room.tableLightsDimLevel}
           </div>
         </div>
@@ -279,7 +283,7 @@ function MainPage() {
           </div>
           <button
             onClick={() => toggleMainPageMode()}
-            className={`relative flex flex-col items-center justify-center w-full h-full cursor-pointer ${card} active:opacity-60 duration-50 transition-all`}
+            className={`relative flex flex-col items-center justify-center w-full h-full short:text-sm short:leading-none cursor-pointer ${card} active:opacity-60 duration-50 transition-all`}
           >
             <div className="absolute left-0 top-0 bottom-0 w-[25%] flex items-center justify-center">
               <ChevronDown />

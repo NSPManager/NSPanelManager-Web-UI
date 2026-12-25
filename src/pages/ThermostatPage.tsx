@@ -201,7 +201,7 @@ function ThermostatPage() {
   }
 
   const arrowButton =
-    "flex items-center justify-center h-20 w-16 md:h-28 md:w-24 select-none cursor-pointer active:opacity-60 transition-all";
+    "flex items-center justify-center h-20 w-16 md:h-28 md:w-24 short:h-16 select-none cursor-pointer active:opacity-60 transition-all";
 
   return (
     <div className="absolute inset-0 h-full grid grid-rows-[auto_1fr] gap-1 p-1 md:p-2 md:gap-2">
@@ -211,7 +211,7 @@ function ThermostatPage() {
       >
         <div
           onClick={() => navigate("/webapp/roompage")}
-          className={`flex p-5 h-full ${cardBg} rounded-l-xl items-center justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
+          className={`flex px-5 h-full ${cardBg} rounded-l-xl items-center justify-center select-none cursor-pointer active:opacity-60 duration-50 transition-all`}
         >
           <ChevronLeft />
         </div>
@@ -228,12 +228,12 @@ function ThermostatPage() {
       </div>
 
       <div
-        className={`flex flex-col items-center justify-evenly min-h-0 p-2 rounded-xl ${cardBg} border ${cardBorderShadow} select-none`}
+        className={`flex flex-col items-center justify-evenly min-h-0 min-w-0 p-2 rounded-xl ${cardBg} border ${cardBorderShadow} select-none`}
       >
         {/* CURRENT TEMPERATURE */}
-        <div className="flex flex-col items-center">
+        <div className="flex flex-col short:flex-row short:gap-2 items-center">
           <div className="text-white/60">Room</div>
-          <div className="text-2xl md:text-4xl tabular-nums">
+          <div className="text-2xl md:text-4xl short:text-2xl tabular-nums">
             {formatTemperature(
               thermostat.hasCurrentTemperature
                 ? thermostat.currentTemperature
@@ -243,7 +243,7 @@ function ThermostatPage() {
         </div>
 
         {/* SETPOINT, OR THE OPTION BEING CHANGED, WITH ‹ › */}
-        <div className="flex items-center gap-2 md:gap-6">
+        <div className="flex max-w-full items-center gap-2 md:gap-6">
           <button
             aria-label="Previous"
             onClick={() => pressArrow(-1)}
@@ -251,11 +251,11 @@ function ThermostatPage() {
           >
             <ChevronLeft size={48} />
           </button>
-          <div className="flex flex-col items-center w-48 md:w-72">
+          <div className="flex flex-col items-center min-w-0 w-48 md:w-72">
             {editing ? (
               <>
                 <div className="text-[#ffc101]">{editing.name}</div>
-                <div className="text-3xl md:text-5xl truncate max-w-full">
+                <div className="text-3xl md:text-5xl short:text-3xl truncate max-w-full">
                   {shownValue(editing.name, editing.currentValue)}
                 </div>
               </>
@@ -263,7 +263,7 @@ function ThermostatPage() {
               <>
                 <div className="text-white/60">Set</div>
                 <div
-                  className={`text-5xl md:text-7xl tabular-nums ${pendingSetpoint !== null ? "text-[#ffc101]" : ""}`}
+                  className={`text-5xl md:text-7xl short:text-5xl tabular-nums ${pendingSetpoint !== null ? "text-[#ffc101]" : ""}`}
                 >
                   {formatTemperature(setpoint)}
                 </div>

@@ -80,10 +80,10 @@ function SceneSlot({ scenePageId, slot, scene, compact, onSaved }: SlotProps) {
     >
       <button
         onClick={activate}
-        className={`relative flex h-full ${justActivated ? "bg-[#ffc101]/40" : cardBg} items-center ${compact ? "justify-start rounded-l-xl p-3" : "justify-center rounded-t-xl"} ${scene.canSaveScene ? "" : compact ? "col-span-3 rounded-r-xl" : "row-span-3 rounded-b-xl"} md:text-xl select-none cursor-pointer active:opacity-60 duration-200 transition-all`}
+        className={`relative flex h-full min-w-0 ${justActivated ? "bg-[#ffc101]/40" : cardBg} items-center ${compact ? "justify-start rounded-l-xl px-3" : "justify-center rounded-t-xl"} ${scene.canSaveScene ? "" : compact ? "col-span-3 rounded-r-xl" : "row-span-3 rounded-b-xl"} md:text-xl short:max-md:text-sm leading-tight select-none cursor-pointer active:opacity-60 duration-200 transition-all`}
       >
-        {scene.name}
-        <div className="absolute top-2 left-2 md:top-3 md:left-3">
+        <span className="min-w-0 short:truncate">{scene.name}</span>
+        <div className="absolute top-2 left-2 md:top-3 md:left-3 short:static short:order-first short:mr-2">
           <Sparkles size={18} />
         </div>
       </button>
